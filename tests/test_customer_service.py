@@ -1,6 +1,5 @@
 import httpx
 
-
 BASE_URL = "http://127.0.0.1:8001"
 
 
@@ -46,3 +45,15 @@ def test_service_generates_correlation_id_when_missing():
 
     assert response.headers["X-Correlation-ID"] != "missing"
     assert len(response.headers["X-Correlation-ID"]) >= 16
+
+
+def test_not_ready_while_database_is_down(stopped_service):
+    assert httpx.get(f"{BASE_URL}/ready").status_code == 200
+
+    with stopped_service("customer-db"):
+        response = httpx.get(f"{BASE_URL}/ready", timeout=10.0)
+        assert response.status_code == 503
+        assert response.json()["detail"]["error"] == "DATABASE_UNAVAILABLE"
+
+        # Liveness is independent of the database.
+        assert httpx.get(f"{BASE_URL}/health").status_code == 200

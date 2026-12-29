@@ -1,6 +1,5 @@
 import httpx
 
-
 BASE_URL = "http://127.0.0.1:8002"
 
 
@@ -67,3 +66,15 @@ def test_invalid_customer_id_for_orders_is_rejected_with_400():
 
     assert response.status_code == 400
     assert response.json()["detail"]["error"] == "INVALID_CUSTOMER_ID"
+
+
+def test_not_ready_while_database_is_down(stopped_service):
+    assert httpx.get(f"{BASE_URL}/ready").status_code == 200
+
+    with stopped_service("order-db"):
+        response = httpx.get(f"{BASE_URL}/ready", timeout=10.0)
+        assert response.status_code == 503
+        assert response.json()["detail"]["error"] == "DATABASE_UNAVAILABLE"
+
+        # Liveness is independent of the database.
+        assert httpx.get(f"{BASE_URL}/health").status_code == 200

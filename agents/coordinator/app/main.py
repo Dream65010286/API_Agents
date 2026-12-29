@@ -1,11 +1,11 @@
+import logging
+import os
+import re
+import uuid
+
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
-import httpx
-import os
-import uuid
-import re
-import logging
-
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,7 +23,7 @@ app = FastAPI(
 
 
 APISIX_URL = os.getenv("APISIX_URL", "http://apisix:9080")
-API_KEY = os.getenv("API_KEY", "partilon-api-key-2026")
+API_KEY = os.environ["API_KEY"]
 CUSTOMER_AGENT_URL = os.getenv(
     "CUSTOMER_AGENT_URL",
     "http://customer-agent:8000",

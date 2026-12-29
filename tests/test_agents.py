@@ -1,7 +1,6 @@
 import httpx
 import pytest
 
-
 COORDINATOR_URL = "http://127.0.0.1:8010"
 CUSTOMER_AGENT_URL = "http://127.0.0.1:8011"
 ORDER_AGENT_URL = "http://127.0.0.1:8012"

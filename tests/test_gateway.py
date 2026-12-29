@@ -2,10 +2,9 @@ import time
 
 import httpx
 import pytest
-
+from conftest import API_KEY, COORDINATOR_URL
 
 BASE_URL = "http://127.0.0.1:9080"
-API_KEY = "partilon-api-key-2026"
 
 
 def test_customer_api_requires_api_key():
@@ -96,3 +95,47 @@ def test_order_routes_are_rate_limited():
 
     # Let the 10 s window drain so later tests start with a fresh order budget.
     time.sleep(11)
+
+
+# --- Agentic API behind the gateway
+
+QUERY = {"query": "What is the status of order O1001?"}
+
+
+def test_agent_query_requires_api_key():
+    response = httpx.post(f"{BASE_URL}/api/agent/query", json=QUERY)
+
+    assert response.status_code == 401
+
+
+def test_agent_query_through_gateway():
+    response = httpx.post(
+        f"{BASE_URL}/api/agent/query",
+        headers={"apikey": API_KEY, "X-Correlation-ID": "gateway-agent-1"},
+        json=QUERY,
+        timeout=10.0,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["order"]["status"] == "SHIPPED"
+    assert response.json()["correlation_id"] == "gateway-agent-1"
+
+
+@pytest.mark.customer_api_requests(5, exhausts_budget=True)
+def test_agent_traffic_does_not_use_client_budget():
+    """Regression: agents and clients used to share one key and one budget."""
+    codes = [
+        httpx.post(
+            f"{COORDINATOR_URL}/agent/query",
+            json={"query": "Show customer C001"},
+            timeout=10.0,
+        ).status_code
+        for _ in range(6)
+    ]
+    assert codes[-1] == 429
+
+    response = httpx.get(
+        f"{BASE_URL}/api/customers/C001",
+        headers={"apikey": API_KEY},
+    )
+    assert response.status_code == 200

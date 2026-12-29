@@ -1,0 +1,16 @@
+# Shown at http://127.0.0.1:9090/alerts. No Alertmanager: nothing is sent out.
+groups:
+  - name: gateway
+    rules:
+      - alert: GatewayDown
+        expr: up{job="apisix"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: APISIX metrics endpoint is unreachable
+      - alert: GatewayServerErrors
+        expr: sum by (route) (rate(apisix_http_status{code=~"5.."}[1m])) > 0
+        for: 20s
+        labels: {severity: warning}
+        annotations:
+          summary: "Route {{ $labels.route }} is returning 5xx"

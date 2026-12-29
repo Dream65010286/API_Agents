@@ -1,12 +1,22 @@
+# Shared defaults: come back after a crash or reboot, and cap log size on disk.
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
 
   customer-db:
     image: postgres:16-alpine
+    <<: *defaults
     container_name: partilon-customer-db
     environment:
       POSTGRES_DB: customer_db
       POSTGRES_USER: customer_user
-      POSTGRES_PASSWORD: customer_password
+      POSTGRES_PASSWORD: ${CUSTOMER_DB_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
@@ -22,11 +32,12 @@ services:
 
   order-db:
     image: postgres:16-alpine
+    <<: *defaults
     container_name: partilon-order-db
     environment:
       POSTGRES_DB: order_db
       POSTGRES_USER: order_user
-      POSTGRES_PASSWORD: order_password
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
@@ -43,13 +54,14 @@ services:
   customer-service:
     build:
       context: ./services/customer-service
+    <<: *defaults
     container_name: partilon-customer-service
     environment:
       DB_HOST: customer-db
       DB_PORT: 5432
       DB_NAME: customer_db
       DB_USER: customer_user
-      DB_PASSWORD: customer_password
+      DB_PASSWORD: ${CUSTOMER_DB_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
@@ -61,13 +73,14 @@ services:
   order-service:
     build:
       context: ./services/order-service
+    <<: *defaults
     container_name: partilon-order-service
     environment:
       DB_HOST: order-db
       DB_PORT: 5432
       DB_NAME: order_db
       DB_USER: order_user
-      DB_PASSWORD: order_password
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:8002:8000"
     depends_on:
@@ -78,6 +91,7 @@ services:
 
   etcd:
     image: bitnamilegacy/etcd:3.5.11
+    <<: *defaults
     container_name: partilon-etcd
     environment:
       ALLOW_NONE_AUTHENTICATION: "yes"
@@ -85,18 +99,35 @@ services:
       ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
     volumes:
       - etcd-data:/bitnami/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - partilon-network
 
   apisix:
     image: apache/apisix:3.17.0-debian
+    <<: *defaults
     container_name: partilon-apisix
+    environment:
+      APISIX_ADMIN_KEY: ${APISIX_ADMIN_KEY:?copy .env.example to .env}
+    healthcheck:
+      # The image has no curl/wget; bash can open the port itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9080"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     volumes:
       - ./gateway/apisix/config/config.yaml:/usr/local/apisix/conf/config.yaml:ro
     depends_on:
-      - etcd
-      - customer-service
-      - order-service
+      etcd:
+        condition: service_healthy
+      customer-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
     ports:
       - "9080:9080"
       - "127.0.0.1:9180:9180"
@@ -116,56 +147,124 @@ services:
     container_name: partilon-apisix-provision
     network_mode: "service:apisix"
     environment:
-      ADMIN_KEY: partilon-admin-key-2026
-      API_KEY: partilon-api-key-2026
+      ADMIN_KEY: ${APISIX_ADMIN_KEY:?copy .env.example to .env}
+      CLIENT_API_KEY: ${CLIENT_API_KEY:?copy .env.example to .env}
+      AGENT_API_KEY: ${AGENT_API_KEY:?copy .env.example to .env}
     volumes:
       - ./gateway/apisix/provision:/provision:ro
     entrypoint: ["sh", "/provision/provision.sh"]
     depends_on:
-      - apisix
+      apisix:
+        condition: service_healthy
     restart: "no"
 
   coordinator-agent:
     build:
       context: ./agents/coordinator
+    <<: *defaults
     container_name: partilon-coordinator-agent
     environment:
       APISIX_URL: http://apisix:9080
-      API_KEY: partilon-api-key-2026
+      API_KEY: ${AGENT_API_KEY:?copy .env.example to .env}
       CUSTOMER_AGENT_URL: http://customer-agent:8000
       ORDER_AGENT_URL: http://order-agent:8000
     ports:
-      - "8010:8000"
+      - "127.0.0.1:8010:8000"
     depends_on:
-      - apisix
+      apisix-provision:
+        condition: service_completed_successfully
     networks:
       - partilon-network
 
   customer-agent:
     build:
       context: ./agents/customer-agent
+    <<: *defaults
     container_name: partilon-customer-agent
     environment:
       APISIX_URL: http://apisix:9080
-      API_KEY: partilon-api-key-2026
+      API_KEY: ${AGENT_API_KEY:?copy .env.example to .env}
     ports:
       - "127.0.0.1:8011:8000"
     depends_on:
-      - apisix
+      apisix-provision:
+        condition: service_completed_successfully
     networks:
       - partilon-network
 
   order-agent:
     build:
       context: ./agents/order-agent
+    <<: *defaults
     container_name: partilon-order-agent
     environment:
       APISIX_URL: http://apisix:9080
-      API_KEY: partilon-api-key-2026
+      API_KEY: ${AGENT_API_KEY:?copy .env.example to .env}
     ports:
       - "127.0.0.1:8012:8000"
     depends_on:
-      - apisix
+      apisix-provision:
+        condition: service_completed_successfully
+    networks:
+      - partilon-network
+
+  # -------------------------------------------------------------------------
+  # Optional monitoring: docker compose --profile monitoring up -d
+  # -------------------------------------------------------------------------
+  prometheus:
+    <<: *defaults
+    image: prom/prometheus:v3.17.0
+    profiles: ["monitoring"]
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - partilon-network
+
+  loki:
+    <<: *defaults
+    image: grafana/loki:3.7.11
+    profiles: ["monitoring"]
+    volumes:
+      - loki-data:/loki
+    networks:
+      - partilon-network
+
+  # Ships container logs to Loki. The Docker socket gives it broad access to
+  # the host's Docker, so keep this profile to a trusted machine.
+  alloy:
+    <<: *defaults
+    image: grafana/alloy:v1.23.0
+    profiles: ["monitoring"]
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    environment:
+      PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - partilon-network
+
+  grafana:
+    <<: *defaults
+    image: grafana/grafana:13.4.1
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?copy .env.example to .env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - loki
     networks:
       - partilon-network
 
@@ -177,3 +276,6 @@ volumes:
   customer-db-data:
   order-db-data:
   etcd-data:
+  prometheus-data:
+  loki-data:
+  grafana-data:

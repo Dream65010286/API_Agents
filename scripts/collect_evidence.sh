@@ -3,13 +3,15 @@
 # the full pytest suite, and saves the raw commands + output to
 # docs/evidence/evidence-<timestamp>.txt. Needs Docker (with the compose plugin).
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 OUT="docs/evidence/evidence-$(date +%Y%m%d-%H%M%S).txt"
-KEY=partilon-api-key-2026
+[ -f .env ] || cp .env.example .env
+KEY=$(sed -n 's/^CLIENT_API_KEY=//p' .env)
 GW=http://127.0.0.1:9080
 AG=http://127.0.0.1:8010
 JSON='Content-Type: application/json'
 
+# shellcheck disable=SC2294  # commands are passed as strings on purpose
 run() { echo; echo "\$ $*"; eval "$@" 2>&1; echo "[exit $?]"; }
 section() { echo; echo "================================================================"; echo "## $1"; echo "================================================================"; }
 ask() { printf '{"query":"%s"}' "$1"; }
