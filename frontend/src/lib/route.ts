@@ -14,7 +14,12 @@ export type StationId =
 /** refused: a service answered with a 4xx. failed: a 5xx or no answer. */
 export type State = "passed" | "refused" | "failed"
 
-export type Visit = { station: StationId; state: State }
+export type Visit = {
+  station: StationId
+  state: State
+  /** The step that describes this stop, when the response reported one. */
+  step?: Step
+}
 
 export type Step = {
   label: string
@@ -41,10 +46,15 @@ export function buildRoute(result: Result): Route {
   const steps: Step[] = []
   const visit = (station: StationId, state: State = "passed") =>
     visits.push({ station, state })
+  const step = (station: StationId, entry: Step) => {
+    steps.push(entry)
+    const stop = visits.find((v) => v.station === station)
+    if (stop) stop.step = entry
+  }
 
   if (result.status === 0) {
     visit("you", "failed")
-    steps.push({
+    step("you", {
       label: "No response from the web server",
       status: 0,
       ms: result.ms,
@@ -62,7 +72,7 @@ export function buildRoute(result: Result): Route {
     const coordinatorDown = result.passedGateway && state === "failed"
     if (coordinatorDown) visit("gateway")
     visit(coordinatorDown ? "coordinator" : "gateway", state)
-    steps.push({
+    step(coordinatorDown ? "coordinator" : "gateway", {
       label: coordinatorDown
         ? "Gateway could not reach the coordinator"
         : state === "refused"
@@ -79,7 +89,7 @@ export function buildRoute(result: Result): Route {
   if (result.trace.length === 0) {
     const state = stateOf(result.status)
     visit("coordinator", state)
-    steps.push({
+    step("coordinator", {
       label: "Coordinator found nothing to look up",
       status: result.status,
       ms: null,
@@ -96,7 +106,7 @@ export function buildRoute(result: Result): Route {
     if (hop.step === "discover") {
       const state = stateOf(hop.status)
       visit(hop.agent, state)
-      steps.push({
+      step(hop.agent, {
         label:
           state === "passed"
             ? `Coordinator found the ${name}`
@@ -115,7 +125,7 @@ export function buildRoute(result: Result): Route {
       const stoppedAtGateway = status === 0 || status === 401 || status === 429
       visit(`${branch}-gateway`, stoppedAtGateway ? state : "passed")
       if (!stoppedAtGateway) visit(`${branch}-service`, state)
-      steps.push({
+      step(stoppedAtGateway ? `${branch}-gateway` : `${branch}-service`, {
         label: stoppedAtGateway
           ? `Gateway stopped the ${name}’s call`
           : `Gateway called the ${branch} service`,
@@ -130,7 +140,7 @@ export function buildRoute(result: Result): Route {
       const last = visits.find((v) => v.station === hop.agent)
       if (last) last.state = state
     }
-    steps.push({
+    step(hop.agent, {
       label: `${name[0].toUpperCase()}${name.slice(1)} answered ${hop.action}`,
       status: hop.status,
       ms: hop.ms,

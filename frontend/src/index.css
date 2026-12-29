@@ -1,13 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/overpass";
+@import "@fontsource-variable/schibsted-grotesk";
 
 @theme inline {
   --color-track: var(--track);
   --color-refused: var(--refused);
+  --color-tint-refused: var(--tint-refused);
+  --color-tint-failed: var(--tint-failed);
   --font-heading: var(--font-sans);
-  --font-sans: "Overpass Variable", sans-serif;
+  --font-sans: "Schibsted Grotesk Variable", sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -36,27 +38,29 @@
 }
 
 :root {
-  --background: #dfe7e1;
-  --foreground: #14231f;
-  --card: #f4f8f5;
-  --card-foreground: #14231f;
-  --popover: #f4f8f5;
-  --popover-foreground: #14231f;
-  --primary: #1b46c2;
+  --background: #ffffff;
+  --foreground: #0c1022;
+  --card: #ffffff;
+  --card-foreground: #0c1022;
+  --popover: #ffffff;
+  --popover-foreground: #0c1022;
+  --primary: #2b50ff;
   --primary-foreground: #ffffff;
-  --secondary: #cfdad2;
-  --secondary-foreground: #14231f;
-  --muted: #cfdad2;
-  --muted-foreground: #43564e;
-  --accent: #e9f0eb;
-  --accent-foreground: #14231f;
-  --destructive: #b3261e;
-  --border: #b4c3b9;
-  --input: #7d9186;
-  --ring: #1b46c2;
-  --radius: 0.375rem;
-  --track: #a9b8ae;
-  --refused: #8a5300;
+  --secondary: #eef0f6;
+  --secondary-foreground: #0c1022;
+  --muted: #eef0f6;
+  --muted-foreground: #5b6178;
+  --accent: #eef0f6;
+  --accent-foreground: #0c1022;
+  --destructive: #d92d20;
+  --border: #dfe2ec;
+  --input: #dfe2ec;
+  --ring: #2b50ff;
+  --radius: 0.75rem;
+  --track: #d9dde8;
+  --refused: #c96a00;
+  --tint-refused: #fff4dc;
+  --tint-failed: #ffecea;
 }
 
 @layer base {
@@ -71,35 +75,47 @@
   }
 }
 
-/* Route map: one replay per answer, each segment starting after the previous. */
-.track-live {
-  stroke-dasharray: 1;
-  animation: track-run 260ms linear both;
-  animation-delay: calc(var(--order) * 260ms);
+/* Route map */
+.station-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.6);
+  transition: transform 320ms cubic-bezier(0.34, 1.8, 0.5, 1);
 }
-.station-live {
-  animation: station-on 160ms ease-out both;
-  animation-delay: calc(var(--order) * 260ms);
+.station-dot[data-reached] {
+  transform: scale(1);
 }
-@keyframes track-run {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+.station-dot[data-stopped] {
+  transform: scale(1.7);
 }
-@keyframes station-on {
-  from {
-    opacity: 0;
+
+/* The packet leans towards the track while the pointer is on Ask. */
+.packet-body {
+  transition: transform 260ms cubic-bezier(0.34, 1.8, 0.5, 1);
+}
+main:has([data-ask]:is(:hover, :focus-visible)) .packet-home {
+  transform: translate(var(--lean));
+}
+.packet-stopped {
+  animation: packet-bump 380ms ease-out;
+}
+@keyframes packet-bump {
+  20% {
+    transform: translate(calc(var(--lean) * -1.6));
   }
-  to {
-    opacity: 1;
+  45% {
+    transform: translate(calc(var(--lean) * 0.8));
+  }
+  70% {
+    transform: translate(calc(var(--lean) * -0.4));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .track-live,
-  .station-live {
+  .station-dot,
+  .packet-body {
+    transition: none;
+  }
+  .packet-stopped {
     animation: none;
   }
 }

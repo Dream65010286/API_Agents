@@ -1,11 +1,8 @@
+import { ArrowRightIcon } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { RouteMap } from "@/components/route-map"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -15,87 +12,59 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ask, type Order, type Result } from "@/lib/api"
-import { buildRoute, type State } from "@/lib/route"
+import { ask, type Result } from "@/lib/api"
+import { buildRoute, stateOf, type State, type Visit } from "@/lib/route"
+import { cn } from "@/lib/utils"
 
 const EXAMPLES = [
   {
-    name: "Customer and latest order",
-    query: "Find customer C001 and tell me their latest order status",
+    name: "Customer and order",
+    query: "Customer C001 and latest order",
   },
   { name: "One order", query: "What is the status of order O1001?" },
   { name: "Unknown customer", query: "Show customer C999" },
-  { name: "Question without an ID", query: "Where is my package?" },
+  { name: "No ID", query: "Where is my package?" },
+  { name: "6 at once", query: "Show customer C001", copies: 6 },
 ]
 
-const BADGE: Record<State, "default" | "outline" | "destructive"> = {
-  passed: "default",
-  refused: "outline",
-  failed: "destructive",
-}
-
-function advice(status: number) {
-  if (status === 429) return "Wait 10 seconds, then ask again."
-  if (status === 404)
-    return "The sample data has customers C001 and C002, and orders O1001 to O1003."
-  if (status === 400)
-    return "Include an ID such as C001 or O1001. With a customer ID, also use the word customer or order."
-  if (status === 401) return "Check CLIENT_API_KEY in the .env file."
-  return "A service is down. Run docker compose ps to see which one."
+const TINT: Record<State, string> = {
+  passed: "bg-background",
+  refused: "bg-tint-refused",
+  failed: "bg-tint-failed",
 }
 
 const amount = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2 })
+const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" })
 
-function OrderFacts({ order }: { order: Order }) {
-  const date = new Date(order.order_date).toLocaleDateString("en-GB", {
-    dateStyle: "long",
-  })
-  return (
-    <>
-      <p className="text-2xl font-semibold">
-        Order {order.order_id} is {order.status.toLowerCase()}
-      </p>
-      <p>
-        Placed on {date} by customer {order.customer_id}, total{" "}
-        {amount.format(order.total_amount)}.
-      </p>
-    </>
-  )
-}
-
-function Answer({ result }: { result: Result }) {
-  if (stateIsError(result)) {
-    return (
-      <Alert
-        variant={
-          result.status >= 400 && result.status < 500
-            ? "default"
-            : "destructive"
-        }
-      >
-        <AlertTitle>{result.error ?? fallbackError(result.status)}</AlertTitle>
-        <AlertDescription>{advice(result.status)}</AlertDescription>
-      </Alert>
-    )
+/** One sentence to read first, one to read next. */
+function describe(result: Result): [string, string] {
+  const { status, order, customer, error } = result
+  if (stateOf(status) === "passed") {
+    const person = customer && `${customer.name}, ${customer.email}`
+    if (!order) return [customer?.name ?? "Done", customer?.email ?? ""]
+    return [
+      `Order ${order.order_id} is ${order.status.toLowerCase()}.`,
+      `Placed on ${day.format(new Date(order.order_date))}, total ${amount.format(order.total_amount)}. ${person ?? `Customer ${order.customer_id}`}.`,
+    ]
   }
-  return (
-    <div className="flex flex-col gap-3">
-      {result.order && <OrderFacts order={result.order} />}
-      {result.customer && (
-        <p className={result.order ? undefined : "text-2xl font-semibold"}>
-          {result.customer.name}, {result.customer.email}
-        </p>
-      )}
-    </div>
-  )
-}
-
-const stateIsError = (r: Result) => r.status < 200 || r.status >= 400
-
-function fallbackError(status: number) {
-  if (status === 429) return "Too many requests"
-  if (status === 401) return "The gateway rejected the API key"
-  return "The request did not get an answer"
+  if (status === 429)
+    return ["Too many requests.", "Wait 10 seconds, then ask again."]
+  if (status === 404)
+    return [
+      `${error ?? "Not found"}.`,
+      "Try customers C001 and C002, or orders O1001 to O1003.",
+    ]
+  if (status === 400)
+    return [
+      "The question needs an ID.",
+      "Include one such as C001 or O1001. With a customer ID, also use the word customer or order.",
+    ]
+  if (status === 401)
+    return ["The gateway rejected the key.", "Check CLIENT_API_KEY in .env."]
+  return [
+    `${error ?? "No answer"}.`,
+    "Run docker compose ps to see which service is down.",
+  ]
 }
 
 export default function App() {
@@ -104,9 +73,11 @@ export default function App() {
   const [asked, setAsked] = useState<{ id: number; result: Result } | null>(
     null
   )
+  const [inspected, setInspected] = useState<Visit | null>(null)
   const nextId = useRef(0)
 
   async function run(question: string, copies = 1) {
+    if (!question || pending) return
     setQuery(question)
     setPending(true)
     const results = await Promise.all(
@@ -114,147 +85,163 @@ export default function App() {
     )
     // For a burst, show the request that was turned away.
     const result = results.find((r) => r.status === 429) ?? results[0]
+    setInspected(null)
     setAsked({ id: ++nextId.current, result })
     setPending(false)
   }
 
-  const route = asked && buildRoute(asked.result)
+  const result = asked?.result
+  // The map restarts when the route changes, so keep it stable between renders.
+  const [route, setRoute] = useState<{
+    id: number
+    value: ReturnType<typeof buildRoute>
+  } | null>(null)
+  if (asked && route?.id !== asked.id)
+    setRoute({ id: asked.id, value: buildRoute(asked.result) })
+
+  const [headline, detail] = result ? describe(result) : ["", ""]
+  const step = inspected?.step
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 md:py-14">
-      <header className="flex flex-col gap-3">
-        <h1 className="max-w-[20ch] text-4xl leading-[1.05] font-extrabold tracking-tight text-balance md:text-6xl">
-          Ask about an order and follow the request
+    <div
+      className={cn(
+        "min-h-svh transition-colors duration-700",
+        TINT[result ? stateOf(result.status) : "passed"]
+      )}
+    >
+      <main className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-8 md:gap-14 md:py-12">
+        <h1 className="font-medium">
+          Ask about an order. Watch where the request goes.
         </h1>
-        <p className="max-w-[60ch] text-lg text-muted-foreground">
-          A coordinator picks the agents it needs. They fetch the data through
-          an API gateway. The map shows where each request went, or where it
-          stopped.
-        </p>
-      </header>
 
-      <section aria-label="Ask" className="flex flex-col gap-4">
         <form
+          className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault()
-            if (query.trim() && !pending) void run(query.trim())
+            void run(query.trim())
           }}
         >
-          <Field>
-            <FieldLabel htmlFor="question">Your question</FieldLabel>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                id="question"
-                name="question"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={300}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-describedby="question-help"
-                className="h-11 bg-card"
-              />
-              <Button type="submit" disabled={pending} className="h-11 px-6">
-                {pending && <Spinner data-icon="inline-start" />}
-                Ask
-              </Button>
-            </div>
-            <FieldDescription id="question-help">
-              Questions are matched by keywords and IDs, not by a language
-              model.
-            </FieldDescription>
-          </Field>
-        </form>
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label="Examples"
-        >
-          {EXAMPLES.map((example) => (
+          <div className="flex items-center gap-4">
+            <textarea
+              name="question"
+              aria-label="Your question"
+              aria-describedby="question-help"
+              autoComplete="off"
+              spellCheck={false}
+              rows={1}
+              maxLength={200}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing)
+                  return
+                event.preventDefault()
+                void run(query.trim())
+              }}
+              className="field-sizing-content min-w-0 flex-1 resize-none rounded-lg bg-transparent text-3xl leading-tight font-semibold tracking-tight caret-primary outline-offset-8 focus-visible:outline-2 focus-visible:outline-ring md:text-5xl md:leading-[1.1]"
+            />
             <Button
-              key={example.name}
-              variant="outline"
+              type="submit"
+              data-ask
+              aria-label="Ask"
               disabled={pending}
-              onClick={() => void run(example.query)}
+              className="size-14 shrink-0 rounded-full md:size-16 [&_svg]:size-6!"
             >
-              {example.name}
+              {pending ? <Spinner /> : <ArrowRightIcon />}
             </Button>
-          ))}
-          <Button
-            variant="outline"
-            disabled={pending}
-            onClick={() => void run("Show customer C001", 6)}
-          >
-            6 requests at once
-          </Button>
-        </div>
-      </section>
-
-      <section aria-label="Route map" className="border-y border-input py-6">
-        <RouteMap key={asked?.id} route={route} />
-      </section>
-
-      <div>
-        {asked && route ? (
-          <div className="grid gap-10 md:grid-cols-[2fr_3fr]">
-            <section aria-live="polite" className="flex flex-col gap-4">
-              <h2 className="text-xl font-bold">Answer</h2>
-              <Answer result={asked.result} />
-              {asked.result.correlationId && (
-                <p className="text-sm text-muted-foreground">
-                  Search the logs for{" "}
-                  <span
-                    translate="no"
-                    className="font-semibold break-all text-foreground select-all"
-                  >
-                    {asked.result.correlationId}
-                  </span>
-                </p>
-              )}
-            </section>
-            <section className="flex min-w-0 flex-col gap-4">
-              <h2 className="text-xl font-bold">
-                {Math.round(asked.result.ms)} ms in total
-              </h2>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Step</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Time</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {route.steps.map((step, index) => (
-                    <TableRow key={index}>
-                      <TableCell className="whitespace-normal">
-                        {step.label}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={BADGE[step.state]}>
-                          {step.status || "No answer"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {step.ms === null ? "" : `${step.ms.toFixed(1)} ms`}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <p className="text-sm text-muted-foreground">
-                Times are measured by the services. An agent’s time includes its
-                call through the gateway. The map replays the route slower than
-                it happened.
-              </p>
-            </section>
           </div>
-        ) : (
-          <p className="text-muted-foreground">
-            Ask a question or pick an example to see the answer and its route.
-          </p>
-        )}
-      </div>
-    </main>
+          <div
+            className="-ml-2.5 flex flex-wrap gap-x-1 gap-y-1 text-muted-foreground"
+            role="group"
+            aria-label="Examples"
+          >
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.name}
+                type="button"
+                variant="ghost"
+                onClick={() => void run(example.query, example.copies)}
+              >
+                {example.name}
+              </Button>
+            ))}
+          </div>
+        </form>
+
+        <RouteMap
+          key={asked?.id ?? 0}
+          route={route?.value ?? null}
+          onInspect={setInspected}
+        />
+
+        <section className="flex min-h-40 flex-col gap-6">
+          <div aria-live="polite" className="flex flex-col gap-2">
+            {result ? (
+              <>
+                <p className="text-2xl font-semibold tracking-tight md:text-3xl">
+                  {headline}
+                </p>
+                <p className="max-w-[60ch] text-muted-foreground">{detail}</p>
+              </>
+            ) : (
+              <p id="question-help" className="text-muted-foreground">
+                Press the arrow, or try an example. Questions are matched by
+                keywords and IDs, not by a language model.
+              </p>
+            )}
+          </div>
+
+          {result && route && (
+            <details className="group text-sm">
+              <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                {step
+                  ? `${step.label}: ${step.status || "no answer"}${step.ms === null ? "" : ` in ${step.ms.toFixed(1)} ms`}`
+                  : `${Math.round(result.ms)} ms in total, ${route.value.steps.length} ${route.value.steps.length === 1 ? "step" : "steps"}`}
+              </summary>
+              <div className="flex max-w-2xl flex-col gap-4 pt-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="pl-0">Step</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="pr-0 text-right">Time</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {route.value.steps.map((entry, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="pl-0 whitespace-normal">
+                          {entry.label}
+                        </TableCell>
+                        <TableCell>{entry.status || "No answer"}</TableCell>
+                        <TableCell className="pr-0 text-right">
+                          {entry.ms === null ? "" : `${entry.ms.toFixed(1)} ms`}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <p className="text-muted-foreground">
+                  Times are measured by the services. An agent’s time includes
+                  its call through the gateway. The dot travels slower than the
+                  request did.
+                </p>
+                {result.correlationId && (
+                  <p className="text-muted-foreground">
+                    Search the logs for{" "}
+                    <span
+                      translate="no"
+                      className="break-all text-foreground select-all"
+                    >
+                      {result.correlationId}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </details>
+          )}
+        </section>
+      </main>
+    </div>
   )
 }

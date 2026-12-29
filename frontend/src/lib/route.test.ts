@@ -54,19 +54,26 @@ describe("buildRoute", () => {
     ["gateway silent", 504, { status: 0, ms: 1 }, "customer-gateway", "failed"],
   ])("stops in the right place: %s", (_, status, gateway, station, state) => {
     const trace = [discover, hop({ status, gateway })]
-    expect(end(result({ status, trace }))).toEqual({ station, state })
+    expect(end(result({ status, trace }))).toMatchObject({ station, state })
+  })
+
+  it("attaches the measured time to the stop it belongs to", () => {
+    const { visits } = buildRoute(result({ trace: [discover, hop({})] }))
+    const ms = (id: string) => visits.find((v) => v.station === id)?.step?.ms
+    expect(ms("customer-agent")).toBe(10)
+    expect(ms("customer-service")).toBe(8)
   })
 
   it("stops at an agent that is down", () => {
     const trace = [hop({ ...discover, status: 0 })]
-    expect(end(result({ status: 502, trace }))).toEqual({
+    expect(end(result({ status: 502, trace }))).toMatchObject({
       station: "customer-agent",
       state: "failed",
     })
   })
 
   it("stops at the coordinator when the question has no ID", () => {
-    expect(end(result({ status: 400, trace: [] }))).toEqual({
+    expect(end(result({ status: 400, trace: [] }))).toMatchObject({
       station: "coordinator",
       state: "refused",
     })
