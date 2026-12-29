@@ -6,6 +6,7 @@
 @theme inline {
   --color-track: var(--track);
   --color-refused: var(--refused);
+  --color-panel: var(--panel);
   --color-tint-refused: var(--tint-refused);
   --color-tint-failed: var(--tint-failed);
   --font-heading: var(--font-sans);
@@ -59,6 +60,7 @@
   --radius: 0.75rem;
   --track: #d9dde8;
   --refused: #c96a00;
+  --panel: #f5f7fc;
   --tint-refused: #fff4dc;
   --tint-failed: #ffecea;
 }

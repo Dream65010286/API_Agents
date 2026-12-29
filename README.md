@@ -101,11 +101,13 @@ See [docs/architecture.md](docs/architecture.md) for diagrams.
 
 http://127.0.0.1:8080 (React, TypeScript, shadcn/ui; source in `frontend/`)
 
-Ask a question and the map replays the route it took: which agents the
-coordinator used, each status code and each measured time. The data is the
+The left side is a chat that answers questions about customers and orders. The
+right side replays the route the request took: which agents the coordinator
+used, each status code and each measured time. The data is the
 `trace` field that `POST /agent/query` returns, on errors too, so nothing on the
-map is simulated. Example buttons cover success, an unknown customer (404), a
-question without an ID (400) and the rate limit (429). To see a failure, run
+map is simulated. The example questions cover success and an unknown customer
+(404); a separate button sends six requests at once to hit the rate limit (429).
+To see a failure, run
 `docker compose stop order-agent`, ask about an order, then
 `docker compose start order-agent`.
 

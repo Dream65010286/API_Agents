@@ -31,15 +31,15 @@ const PARENT: Partial<Record<StationId, StationId>> = {
 }
 
 const WIDE: Record<StationId, Point> = {
-  you: [11, 120],
-  gateway: [180, 120],
-  coordinator: [340, 120],
-  "customer-agent": [560, 45],
-  "customer-gateway": [740, 45],
-  "customer-service": [920, 45],
-  "order-agent": [560, 195],
-  "order-gateway": [740, 195],
-  "order-service": [920, 195],
+  you: [11, 130],
+  gateway: [115, 130],
+  coordinator: [225, 130],
+  "customer-agent": [375, 60],
+  "customer-gateway": [502, 60],
+  "customer-service": [630, 60],
+  "order-agent": [375, 200],
+  "order-gateway": [502, 200],
+  "order-service": [630, 200],
 }
 const TALL: Record<StationId, Point> = {
   you: [11, 20],
@@ -56,7 +56,7 @@ const TALL: Record<StationId, Point> = {
 function trackPath([x1, y1]: Point, [x2, y2]: Point, wide: boolean) {
   if (x1 === x2 || y1 === y2) return `M${x1} ${y1}L${x2} ${y2}`
   return wide
-    ? `M${x1} ${y1}C${x1 + 130} ${y1} ${x2 - 130} ${y2} ${x2} ${y2}`
+    ? `M${x1} ${y1}C${x1 + 90} ${y1} ${x2 - 90} ${y2} ${x2} ${y2}`
     : `M${x1} ${y1}C${x1} ${y1 + 60} ${x2} ${y2 - 60} ${x2} ${y2}`
 }
 
@@ -166,8 +166,8 @@ export function RouteMap({
 
   return (
     <svg
-      viewBox={wide ? "0 0 1000 250" : "0 0 340 400"}
-      className="w-full overflow-visible"
+      viewBox={wide ? "0 0 700 255" : "0 0 340 400"}
+      className="w-full max-w-3xl overflow-visible"
       aria-hidden
       style={{ "--lean": wide ? "7px, 0" : "0, 7px" } as React.CSSProperties}
       onPointerLeave={() => onInspect(null)}
@@ -209,6 +209,8 @@ export function RouteMap({
         const index = visits.findIndex((v) => v.station === id)
         const visit = index >= 0 && index <= reached ? visits[index] : null
         const missed = route && !visit
+        // Upper branch labels sit above the track, clear of the curve.
+        const above = id.startsWith("customer")
         return (
           <g
             key={id}
@@ -217,7 +219,7 @@ export function RouteMap({
             {/* Larger hover target than the dot itself. */}
             <rect
               x={wide ? x - 60 : x - 18}
-              y={y - 28}
+              y={wide && above ? y - 56 : y - 28}
               width={wide ? 120 : 160}
               height={wide ? 84 : 56}
               fill="transparent"
@@ -235,11 +237,11 @@ export function RouteMap({
             />
             <text
               x={wide ? x : x + 20}
-              y={wide ? y + 32 : y + 5}
+              y={wide ? (above ? y - 38 : y + 32) : y + 5}
               textAnchor={wide ? (id === "you" ? "start" : "middle") : "start"}
               dx={wide && id === "you" ? -11 : 0}
               className={cn(
-                "text-[15px] font-medium transition-colors duration-300",
+                "text-[16px] font-medium transition-colors duration-300",
                 missed ? "fill-muted-foreground" : "fill-foreground"
               )}
             >
@@ -248,9 +250,9 @@ export function RouteMap({
             {visit?.step?.ms != null && id !== "you" && (
               <text
                 x={wide ? x : x + 20}
-                y={wide ? y + 50 : y + 22}
+                y={wide ? (above ? y - 20 : y + 50) : y + 22}
                 textAnchor={wide ? "middle" : "start"}
-                className="fill-muted-foreground text-[13px]"
+                className="fill-muted-foreground text-[14px]"
               >
                 {visit.step.ms.toFixed(1)} ms
               </text>
