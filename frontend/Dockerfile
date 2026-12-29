@@ -1,11 +1,11 @@
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run lint && npm test && npm run build
 
-FROM nginx:1.30.9-alpine
+FROM nginx:1.31.0-alpine
 # Pick up Alpine fixes newer than the image, and let nginx run as non-root.
 RUN apk upgrade --no-cache \
     && sed -i -E 's,^pid .*,pid /tmp/nginx.pid;,; /^user /d' /etc/nginx/nginx.conf \
