@@ -61,6 +61,7 @@ jobs:
           - agents/order-agent
           - services/customer-service
           - services/order-service
+          - frontend # its build also runs eslint and the unit tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t scan-target ${{ matrix.context }}

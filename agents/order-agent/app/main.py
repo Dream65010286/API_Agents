@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 import uuid
 
 import httpx
@@ -23,11 +24,26 @@ APISIX_URL = os.getenv("APISIX_URL", "http://apisix:9080")
 API_KEY = os.environ["API_KEY"]
 
 
+def elapsed_ms(started: float) -> float:
+    return round((time.perf_counter() - started) * 1000, 1)
+
+
 class A2ATask(BaseModel):
     task_id: str
     action: str
     customer_id: str | None = None
     order_id: str | None = None
+
+
+@app.middleware("http")
+async def report_upstream(request, call_next):
+    """Tell the caller how the call back through the gateway went, also on errors."""
+    response = await call_next(request)
+    upstream = getattr(request.state, "upstream", None)
+    if upstream:
+        response.headers["X-Upstream-Status"] = str(upstream["status"])
+        response.headers["X-Upstream-Ms"] = str(upstream["ms"])
+    return response
 
 
 @app.get("/health")
@@ -103,6 +119,9 @@ async def execute_task(
             },
         )
 
+    started = time.perf_counter()
+    request.state.upstream = {"status": 0, "ms": 0}  # 0: no HTTP response
+
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(
@@ -113,6 +132,11 @@ async def execute_task(
                 },
             )
 
+        request.state.upstream = {
+            "status": response.status_code,
+            "ms": elapsed_ms(started),
+        }
+
         logger.info(
             "Order API response | status=%s | task_id=%s | correlation_id=%s",
             response.status_code,
@@ -121,6 +145,7 @@ async def execute_task(
         )
 
     except httpx.TimeoutException:
+        request.state.upstream["ms"] = elapsed_ms(started)
         raise HTTPException(
             status_code=504,
             detail={
@@ -130,6 +155,7 @@ async def execute_task(
         )
 
     except httpx.RequestError as exc:
+        request.state.upstream["ms"] = elapsed_ms(started)
         logger.error(
             "Order API request error | error=%s | task_id=%s | correlation_id=%s",
             str(exc),

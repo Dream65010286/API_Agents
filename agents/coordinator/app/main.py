@@ -1,10 +1,13 @@
 import logging
 import os
 import re
+import time
 import uuid
+from contextvars import ContextVar
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from pydantic import BaseModel
 
 logging.basicConfig(
@@ -33,6 +36,43 @@ ORDER_AGENT_URL = os.getenv(
     "ORDER_AGENT_URL",
     "http://order-agent:8000",
 )
+
+# Every hop of the current request, in order. Returned to the caller as "trace",
+# also on errors, so a client can show where a request stopped.
+current_trace: ContextVar[list | None] = ContextVar("current_trace", default=None)
+
+
+def record_hop(step, agent, action, started, response=None):
+    trace = current_trace.get()
+    if trace is None:
+        return
+
+    hop = {
+        "step": step,
+        "agent": agent,
+        "action": action,
+        "status": response.status_code if response is not None else 0,
+        "ms": round((time.perf_counter() - started) * 1000, 1),
+        "gateway": None,
+    }
+    if response is not None and "X-Upstream-Status" in response.headers:
+        hop["gateway"] = {
+            "status": int(response.headers["X-Upstream-Status"]),
+            "ms": float(response.headers["X-Upstream-Ms"]),
+        }
+    trace.append(hop)
+
+
+@app.exception_handler(HTTPException)
+async def error_with_trace(request: Request, exc: HTTPException):
+    if isinstance(exc.detail, dict) and hasattr(request.state, "trace"):
+        exc.detail = {
+            **exc.detail,
+            "trace": request.state.trace,
+            "correlation_id": request.state.correlation_id,
+        }
+    return await http_exception_handler(request, exc)
+
 
 class AgentRequest(BaseModel):
     query: str
@@ -104,6 +144,9 @@ async def discover_agent(
     agent_url: str,
     correlation_id: str,
 ):
+    agent = "customer-agent" if agent_url == CUSTOMER_AGENT_URL else "order-agent"
+    started = time.perf_counter()
+
     try:
         response = await client.get(
             f"{agent_url}/.well-known/agent.json",
@@ -111,6 +154,8 @@ async def discover_agent(
                 "X-Correlation-ID": correlation_id,
             },
         )
+
+        record_hop("discover", agent, None, started, response)
 
         logger.info(
             "agent discovery | url=%s | status=%s | correlation_id=%s",
@@ -125,6 +170,7 @@ async def discover_agent(
         return response.json(), response.status_code
 
     except httpx.TimeoutException:
+        record_hop("discover", agent, None, started)
         logger.error(
             "agent discovery timeout | url=%s | correlation_id=%s",
             agent_url,
@@ -133,6 +179,7 @@ async def discover_agent(
         return None, 504
 
     except httpx.RequestError as exc:
+        record_hop("discover", agent, None, started)
         logger.error(
             "agent discovery error | url=%s | error=%s | correlation_id=%s",
             agent_url,
@@ -148,6 +195,9 @@ async def call_a2a_task(
     task: dict,
     correlation_id: str,
 ):
+    agent = "customer-agent" if agent_url == CUSTOMER_AGENT_URL else "order-agent"
+    started = time.perf_counter()
+
     try:
         response = await client.post(
             f"{agent_url}/a2a/tasks",
@@ -157,6 +207,8 @@ async def call_a2a_task(
                 "X-Correlation-ID": correlation_id,
             },
         )
+
+        record_hop("delegate", agent, task["action"], started, response)
 
         logger.info(
             "A2A delegation | agent=%s | task_id=%s | status=%s | correlation_id=%s",
@@ -172,6 +224,7 @@ async def call_a2a_task(
         return response.json(), response.status_code
 
     except httpx.TimeoutException:
+        record_hop("delegate", agent, task["action"], started)
         logger.error(
             "A2A delegation timeout | agent=%s | task_id=%s | correlation_id=%s",
             agent_url,
@@ -181,6 +234,7 @@ async def call_a2a_task(
         return None, 504
 
     except httpx.RequestError as exc:
+        record_hop("delegate", agent, task["action"], started)
         logger.error(
             "A2A delegation error | agent=%s | task_id=%s | error=%s | correlation_id=%s",
             agent_url,
@@ -201,6 +255,11 @@ async def agent_query(
     agent_request: AgentRequest,
 ):
     correlation_id = (request.headers.get("X-Correlation-ID") or uuid.uuid4().hex)
+
+    trace = []
+    current_trace.set(trace)
+    request.state.trace = trace
+    request.state.correlation_id = correlation_id
 
     logger.info(
         "agent request | query=%s | correlation_id=%s",
@@ -321,6 +380,7 @@ async def agent_query(
             },
             "customer": None,
             "order": order,
+            "trace": trace,
             "correlation_id": correlation_id,
         }
 
@@ -526,6 +586,7 @@ async def agent_query(
         },
         "customer": customer,
         "latest_order": latest_order,
+        "trace": trace,
         "correlation_id": correlation_id,
     }
 

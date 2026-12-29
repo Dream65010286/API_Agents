@@ -235,6 +235,18 @@ through every downstream discovery/A2A call and echoed back in the
 response body's `correlation_id` field (not as a response header — see
 [README → Correlation ID](../README.md#correlation-id--observability)).
 
+Every response also has a `trace` array (omitted from the examples below), one
+entry per call the coordinator made. On errors it is in `detail.trace`, next to
+`detail.correlation_id`:
+
+```json
+{"step": "delegate", "agent": "customer-agent", "action": "get_customer",
+ "status": 200, "ms": 42.7, "gateway": {"status": 200, "ms": 39.5}}
+```
+
+`step` is `discover` or `delegate`. `gateway` is the agent's own call back
+through the gateway. Status `0` means there was no HTTP response.
+
 Success (200) — both "customer" and "order" present in the query:
 ```json
 {
