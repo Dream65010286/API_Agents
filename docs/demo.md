@@ -36,7 +36,13 @@ call below while `http://localhost:8001/health` /
 applies and will fail loudly (non-zero exit) if the Admin API ever
 rejects one.
 
-Default API key used throughout: `partilon-api-key-2026`.
+Default API key used throughout: `partilon-api-key-2026` (`CLIENT_API_KEY` in
+`.env`).
+
+Agent queries go through the gateway, like any outside caller. Port 8010 reaches
+the coordinator directly without a key, but only from this machine; use it for
+debugging. The same scenarios can be watched on the web page at
+http://localhost:8080.
 
 **Rate-limit awareness:** scenario 8 and several other scenarios share a
 single budget of **5 requests / 10 seconds** against the
@@ -70,7 +76,8 @@ that bypass exists.)
 ## 2. Customer + latest order (agentic, single call)
 
 ```bash
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -H "X-Correlation-ID: demo-002" \
   -d '{"query": "Find customer C001 and tell me their latest order status."}' | jq
@@ -93,7 +100,8 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:9080/api/customers/C99
 
 Through the agentic API:
 ```bash
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -d '{"query": "Find customer C999"}' | jq
 ```
@@ -112,7 +120,8 @@ discovers and delegates to `order-agent` only; `customer-agent` is never
 contacted, so this does **not** touch the rate-limited customer route:
 
 ```bash
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -H "X-Correlation-ID: demo-004" \
   -d '{"query": "What is the status of order O1001?"}' | jq
@@ -131,7 +140,8 @@ customer-centric code path instead, using `get_latest_order` rather than
 `get_order`:
 
 ```bash
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -d '{"query": "What is the latest order for C001?"}' | jq
 ```
@@ -159,7 +169,8 @@ independently discovered and delegated to within a single
 `/agent/query` call:
 
 ```bash
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -H "X-Correlation-ID: demo-005" \
   -d '{"query": "Find customer C002 and their latest order status."}' | jq '.decision, .a2a'
@@ -176,7 +187,8 @@ populated agent cards; `a2a.delegated_tasks` has 2 entries
 ```bash
 docker compose stop customer-service
 
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -d '{"query": "Find customer C001"}' | jq
 # 502 {"detail": {"error": "CUSTOMER_AGENT_ERROR", "message": "Customer Agent request failed"}}
@@ -199,7 +211,8 @@ for why the `apisix reload` step matters for a clean recovery.
 ```bash
 docker compose stop customer-agent
 
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -d '{"query": "Find customer C001"}' | jq
 # 502 {"detail": {"error": "CUSTOMER_AGENT_UNAVAILABLE", "message": "Customer Agent is unavailable"}}
@@ -245,7 +258,8 @@ budget (verified by `test_customer_api_requires_api_key`).
 ## 10. End-to-end correlation trace
 
 ```bash
-curl -s -X POST http://localhost:8010/agent/query \
+curl -s -X POST http://localhost:9080/api/agent/query \
+  -H "apikey: partilon-api-key-2026" \
   -H "Content-Type: application/json" \
   -H "X-Correlation-ID: demo-trace-xyz" \
   -d '{"query": "Find customer C001 and their latest order."}' | jq '.correlation_id'
@@ -264,8 +278,7 @@ Expected: a line from `coordinator-agent` (`agent request` /
 received` / `A2A task completed`), and from `customer-service` and
 `order-service` (`request completed`) — all carrying
 `correlation_id=demo-trace-xyz`. This is log-based tracing only (plain
-text, `docker compose logs`); there is no tracing UI or stored trace
-store — see
+text, `docker compose logs`); there is no tracing backend — see
 [README → Correlation ID / observability](../README.md#correlation-id--observability)
-for the gaps (no header echo from the agents, no generated ID if one is
-omitted).
+for what is and is not covered. With the `monitoring` profile running, the same
+ID can be searched in Grafana across all containers.
