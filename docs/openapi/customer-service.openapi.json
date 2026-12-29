@@ -9,7 +9,25 @@
         "/health": {
             "get": {
                 "summary": "Health",
+                "description": "Liveness: the process is up. Does not touch the database.",
                 "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ready": {
+            "get": {
+                "summary": "Ready",
+                "description": "Readiness: the service can actually answer queries.",
+                "operationId": "ready_ready_get",
                 "responses": {
                     "200": {
                         "description": "Successful Response",
