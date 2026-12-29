@@ -11,9 +11,11 @@ This README is a map of what is actually implemented, what is assumed,
 and what is explicitly out of scope. Details that need more room live in
 [docs/](docs/).
 
+![A question about customer C001 and the route it took through the services](docs/images/web-ok.png)
+
 ## Status
 
-- Automated test suite: **33/33 passing** against the full Docker Compose
+- Automated test suite: **38/38 passing** against the full Docker Compose
   stack (no mocks).
 - CI definition in `.github/workflows/ci.yml`: lint, integration tests, image
   build + vulnerability scan, secret scan.
@@ -33,7 +35,7 @@ and what is explicitly out of scope. Details that need more room live in
 
 ## Quick start (install and run)
 
-**Prerequisites:** Docker with the Compose plugin (`docker compose version`), `curl`, free host ports 9080 and 127.0.0.1:8010/8001/8002/8011/8012/5433/5434/9180. Python 3.10+ is only needed to run the tests locally.
+**Prerequisites:** Docker with the Compose plugin (`docker compose version`), `curl`, free host ports 9080 and 127.0.0.1:8080/8010/8001/8002/8011/8012/5433/5434/9180. Python 3.10+ is only needed to run the tests locally.
 
 ```bash
 git clone https://github.com/Dream65010286/API_Agents.git && cd API_Agents
@@ -46,7 +48,7 @@ cp .env.example .env
 #    one-shot `apisix-provision` container; no manual step.
 docker compose up --build -d --wait
 
-# 2. Check it is up: 10 containers, apisix-provision shows "Exited (0)".
+# 2. Check it is up: 11 containers, apisix-provision shows "Exited (0)".
 docker compose ps -a
 
 # 3. Try it.
@@ -54,7 +56,7 @@ curl -H "apikey: partilon-api-key-2026" http://127.0.0.1:9080/api/customers/C001
 curl -X POST http://127.0.0.1:9080/api/agent/query -H "apikey: partilon-api-key-2026" -H "Content-Type: application/json" \
      -d '{"query":"Find customer C001 and tell me their latest order status"}'
 
-# 4. Run the automated tests (33) against the live stack.
+# 4. Run the automated tests (38) against the live stack.
 pip install -r tests/requirements.txt && pytest -v
 
 # 5. Or rebuild from scratch and save raw evidence (commands + output):
@@ -95,6 +97,24 @@ The system has three layers:
 
 See [docs/architecture.md](docs/architecture.md) for diagrams.
 
+## Web page
+
+http://127.0.0.1:8080 (React, TypeScript, shadcn/ui; source in `frontend/`)
+
+Ask a question and the map replays the route it took: which agents the
+coordinator used, each status code and each measured time. The data is the
+`trace` field that `POST /agent/query` returns, on errors too, so nothing on the
+map is simulated. Example buttons cover success, an unknown customer (404), a
+question without an ID (400) and the rate limit (429). To see a failure, run
+`docker compose stop order-agent`, ask about an order, then
+`docker compose start order-agent`.
+
+![The gateway stops the customer agent's call with a 429](docs/images/web-429.png)
+
+nginx serves the page and adds the API key on the server side, so the key never
+reaches the browser. That also means anyone who can open the port can use the
+API, which is why it is bound to `127.0.0.1`.
+
 ## Assessment requirements covered
 
 The functional areas below are covered by the implementation; see
@@ -113,7 +133,7 @@ original brief is not in this repository.
 | Agent discovery (agent cards) | Implemented for the two worker agents |
 | A2A communication | Implemented as a custom, simplified protocol |
 | Failure handling | Implemented; dependency-down and error propagation tested |
-| Automated tests | 33/33, against the real Docker Compose stack |
+| Automated tests | 38/38, against the real Docker Compose stack |
 
 ## Architecture
 
@@ -166,7 +186,7 @@ Full component, sequence, and failure-path diagrams are in
 | **psycopg (v3)** | Modern, maintained Postgres driver for Python; used with a plain synchronous connection per request (no pooling) — adequate for this prototype's load. |
 | **httpx (async)** | Used by the agents to call each other and the gateway concurrently/async, with explicit per-call timeouts (5s). |
 | **Apache APISIX + etcd** | A real, production-grade API gateway rather than hand-rolled auth/rate-limit middleware, to demonstrate gateway-level (not application-level) authentication and rate limiting. etcd is APISIX's supported config store for the `traditional` deployment mode used here. |
-| **Docker Compose** | Single-command local orchestration of 10 containers (2 databases, 2 services, etcd, APISIX, apisix-provision, 3 agents); no Kubernetes/Helm — intentionally out of scope for this assessment. |
+| **Docker Compose** | Single-command local orchestration of 11 containers (2 databases, 2 services, etcd, APISIX, apisix-provision, 3 agents, web page); no Kubernetes/Helm — intentionally out of scope for this assessment. |
 | **pytest + httpx, no mocks** | The test suite (`tests/`) runs against the real Compose stack (real Postgres, real APISIX, real HTTP calls between agents) rather than mocking collaborators, so a pass is evidence the integrated system behaves correctly, not just each unit in isolation. |
 
 ## Repository structure
@@ -179,6 +199,7 @@ agents/
   customer-agent/      A2A agent wrapping the customer API
   order-agent/         A2A agent wrapping the order API
   coordinator/          Agentic entry point: discovery + A2A delegation
+frontend/                Web page (React) and the nginx that serves it
 database/
   customer/init.sql    Seed schema + sample rows for customer-db
   order/init.sql       Seed schema + sample rows for order-db
@@ -411,7 +432,7 @@ code table.
 `docker compose up --build -d` starts the entire stack: two Postgres
 databases (seeded from `database/*/init.sql`), `etcd`, `apisix`, the
 one-shot `apisix-provision` job, `customer-service`, `order-service` and the
-three agents (10 containers; `apisix-provision` exits 0 when done).
+three agents (11 containers; `apisix-provision` exits 0 when done).
 
 - `apisix-provision` runs `gateway/apisix/provision/provision.sh`, which
   PUTs fixed-ID upstreams, two API-key consumers, and the four routes
@@ -419,7 +440,7 @@ three agents (10 containers; `apisix-provision` exits 0 when done).
 - Host ports for services, agents and databases are bound to `127.0.0.1`;
   only the gateway (9080) accepts outside traffic.
 - Containers have health checks, restart after a crash (`unless-stopped`) and
-  cap their log files (3 x 10 MB). The five application images run as non-root.
+  cap their log files (3 x 10 MB). The application images run as non-root.
 - `/health` is liveness; `/ready` on the two services also checks the database.
 - No Kubernetes/Helm chart and no continuous deployment.
 
@@ -458,8 +479,8 @@ docker compose up --build -d --wait
 pytest -v
 ```
 
-- 33 integration tests run against the live Compose stack (no mocks):
-  agents 10, customer service 6, gateway 9, order service 8.
+- 38 integration tests run against the live Compose stack (no mocks):
+  agents 10, customer service 6, gateway 9, order service 8, web page 5.
 - `tests/conftest.py` waits for every container and APISIX worker, reloads
   APISIX between failure-injection tests (per-worker DNS caches, see
   [docs/architecture.md](docs/architecture.md)) and tracks a shared budget

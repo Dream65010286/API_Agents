@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/overpass";
+
+@theme inline {
+  --color-track: var(--track);
+  --color-refused: var(--refused);
+  --font-heading: var(--font-sans);
+  --font-sans: "Overpass Variable", sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #dfe7e1;
+  --foreground: #14231f;
+  --card: #f4f8f5;
+  --card-foreground: #14231f;
+  --popover: #f4f8f5;
+  --popover-foreground: #14231f;
+  --primary: #1b46c2;
+  --primary-foreground: #ffffff;
+  --secondary: #cfdad2;
+  --secondary-foreground: #14231f;
+  --muted: #cfdad2;
+  --muted-foreground: #43564e;
+  --accent: #e9f0eb;
+  --accent-foreground: #14231f;
+  --destructive: #b3261e;
+  --border: #b4c3b9;
+  --input: #7d9186;
+  --ring: #1b46c2;
+  --radius: 0.375rem;
+  --track: #a9b8ae;
+  --refused: #8a5300;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Route map: one replay per answer, each segment starting after the previous. */
+.track-live {
+  stroke-dasharray: 1;
+  animation: track-run 260ms linear both;
+  animation-delay: calc(var(--order) * 260ms);
+}
+.station-live {
+  animation: station-on 160ms ease-out both;
+  animation-delay: calc(var(--order) * 260ms);
+}
+@keyframes track-run {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes station-on {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-live,
+  .station-live {
+    animation: none;
+  }
+}
