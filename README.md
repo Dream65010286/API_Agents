@@ -1,5 +1,7 @@
 # Partilon API Agents — Technical Assessment
 
+[![CI](https://github.com/Dream65010286/API_Agents/actions/workflows/ci.yml/badge.svg)](https://github.com/Dream65010286/API_Agents/actions/workflows/ci.yml)
+
 A prototype system that pairs a small e-commerce-style REST API (customers,
 orders) with an API Gateway (Apache APISIX) and an agentic layer on top:
 three FastAPI "agents" that discover each other, delegate work over a
@@ -165,7 +167,9 @@ flowchart LR
     end
 
     client -->|"apikey"| apisix
-    client -->|"query text"| coord
+    browser["Browser"] --> web["web :8080\nchat + route map"]
+    web -->|"apikey"| apisix
+    apisix -->|"/api/agent/query"| coord
 
     apisix --> custsvc
     apisix --> ordsvc

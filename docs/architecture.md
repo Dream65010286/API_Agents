@@ -18,11 +18,19 @@ limitation, or production consideration.
 | `customer-agent` | `agents/customer-agent` | 8011 → 8000 | A2A worker wrapping customer-service |
 | `order-agent` | `agents/order-agent` | 8012 → 8000 | A2A worker wrapping order-service |
 | `coordinator-agent` | `agents/coordinator` | 8010 → 8000 | Agentic entry point: discovery + A2A orchestration |
+| `web` | `frontend` | 8080 → 8080 | Chat page and route map; nginx adds the API key |
+| `apisix-provision` | `curlimages/curl:8.11.1` | — | One-shot: applies routes, consumers and plugins, then exits 0 |
+
+Only the gateway (9080) is published on all interfaces; every other port is
+bound to `127.0.0.1`. The optional `monitoring` profile adds `prometheus`
+(9090), `grafana` (3000), `loki` and `alloy`; see
+[architecture-diagram.md](architecture-diagram.md).
 
 Every application container is on one bridge network, `partilon-network`.
-Only `customer-db`/`order-db` have a Compose `healthcheck`; the other
-containers rely on `depends_on` (container-started, not necessarily
-ready) — which is why `tests/conftest.py` polls each service's HTTP
+Every long-running container of the main stack has a health check, and
+`depends_on` waits for it: the agents and the web page start only after
+`apisix-provision` has finished. Container health does not prove that every
+APISIX worker has loaded its routes, which is why `tests/conftest.py` polls each service's HTTP
 endpoint before running any test (see [Startup ordering](#startup-ordering-and-readiness)).
 
 ## Component diagram
@@ -56,7 +64,9 @@ flowchart TB
     end
 
     client -->|"apikey header"| apisix
-    client -->|"{query: text}"| coordinator
+    browser(["Browser"]) --> web["web :8080\nnginx + React"]
+    web -->|"apikey header"| apisix
+    apisix -->|"POST /api/agent/query\nrate limited (20/10s)"| coordinator
 
     apisix -->|"proxy, apikey required,\nrate limited"| customersvc
     apisix -->|"proxy, apikey required,\nrate limited (50/10s)"| ordersvc
@@ -170,25 +180,20 @@ step by step in [docs/demo.md](docs/demo.md) (scenarios 3, 6, 7).
 
 ## Startup ordering and readiness
 
-`docker-compose.yml`'s `depends_on` only waits for the two Postgres
-containers' `healthcheck` (customer-db, order-db); `apisix` and the
-agents have no healthcheck and start as soon as their container process
-starts, which is before:
+`docker compose up` starts containers in dependency order and waits for health
+checks: databases and etcd, then the two services, then `apisix`, then the
+one-shot `apisix-provision`, then the agents and the web page. Add `--wait` to
+return only when everything is healthy.
 
-- `apisix` has necessarily loaded its routes from etcd, or
-- the services/agents are actually accepting connections.
-
-The test suite does not rely on `depends_on` for this — `tests/conftest.py`
+One gap remains: `apisix` runs several nginx workers, and a worker may load the
+new routes slightly after provisioning finishes. `tests/conftest.py` therefore
 polls each service's own health/discovery endpoint
 (`wait_for_http`/`wait_for_service_ready`) before running any test, and
 specifically polls `apisix` for **both** a `401` (unauthenticated
 customer route, proves routes are loaded) and a `200` (authenticated
 order route, proves an upstream is reachable), requiring 10 consecutive
 successes to account for APISIX spreading requests across multiple
-nginx worker processes (`wait_for_gateway_ready`). This is a test-suite
-concern, not something `docker compose up` itself guarantees — a human
-running `docker compose up` right before using the system may see
-transient errors for a few seconds.
+nginx worker processes (`wait_for_gateway_ready`).
 
 ## APISIX worker DNS caching (operational consideration)
 

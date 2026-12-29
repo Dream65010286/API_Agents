@@ -64,6 +64,6 @@ run docker compose restart apisix
 sleep 10
 section "10. Automated test suite (pytest -v, against the live stack)"
 P="$PWD"
-run "docker run --rm --network host --group-add \$(getent group docker | cut -d: -f3) -v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker:ro -v /usr/libexec/docker/cli-plugins:/usr/libexec/docker/cli-plugins:ro -v '$P:$P' -w '$P/tests' python:3.12-slim sh -c 'pip install -q -r requirements.txt >/dev/null 2>&1; pytest -v -p no:cacheprovider'"
+run "docker run --rm --network host -e COMPOSE_PROJECT_NAME=\"\${COMPOSE_PROJECT_NAME:-}\" --group-add \$(getent group docker | cut -d: -f3) -v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker:ro -v /usr/libexec/docker/cli-plugins:/usr/libexec/docker/cli-plugins:ro -v '$P:$P' -w '$P/tests' python:3.12-slim sh -c 'pip install -q -r requirements.txt >/dev/null 2>&1; pytest -v -p no:cacheprovider'"
 } > "$OUT" 2>&1
 echo "Evidence saved to $OUT"
