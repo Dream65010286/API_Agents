@@ -1,0 +1,875 @@
+Partilon evidence run: 2026-12-29T09:19:32Z  commit: 84902be
+
+================================================================
+## 1. Clean start (no volumes, no prior state)
+================================================================
+
+$ docker compose down -v
+[exit 0]
+
+$ docker compose up --build -d
+ Image evidence-customer-agent Building 
+ Image evidence-order-agent Building 
+ Image evidence-customer-service Building 
+ Image evidence-web Building 
+ Image evidence-coordinator-agent Building 
+ Image evidence-order-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.02kB done
+#1 DONE 0.0s
+
+#2 [customer-agent internal] load build definition from Dockerfile
+#2 transferring dockerfile: 560B done
+#2 DONE 0.0s
+
+#3 [order-service internal] load build definition from Dockerfile
+#3 transferring dockerfile: 559B done
+#3 DONE 0.0s
+
+#4 [web internal] load build definition from Dockerfile
+#4 transferring dockerfile: 799B done
+#4 DONE 0.0s
+
+#5 [coordinator-agent internal] load build definition from Dockerfile
+#5 transferring dockerfile: 560B 0.0s done
+#5 DONE 0.0s
+
+#6 [order-agent internal] load build definition from Dockerfile
+#6 transferring dockerfile: 560B done
+#6 DONE 0.0s
+
+#7 [customer-service internal] load build definition from Dockerfile
+#7 transferring dockerfile: 559B done
+#7 DONE 0.1s
+
+#8 [web internal] load metadata for docker.io/library/node:24-alpine
+#8 DONE 0.0s
+
+#9 [customer-service internal] load metadata for docker.io/library/python:3.13-slim
+#9 ...
+
+#10 [web internal] load metadata for docker.io/library/nginx:1.30.9-alpine
+#10 DONE 1.2s
+
+#11 [web internal] load .dockerignore
+#11 transferring context: 58B done
+#11 DONE 0.0s
+
+#12 [web stage-1 1/4] FROM docker.io/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+#12 resolve docker.io/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce 0.0s done
+#12 DONE 0.0s
+
+#13 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+#13 resolve docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f 0.0s done
+#13 DONE 0.0s
+
+#14 [web internal] load build context
+#14 transferring context: 1.33kB done
+#14 DONE 0.0s
+
+#15 [web build 4/6] RUN npm ci
+#15 CACHED
+
+#16 [web stage-1 3/4] COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+#16 CACHED
+
+#17 [web stage-1 2/4] RUN apk upgrade --no-cache     && sed -i -E 's,^pid .*,pid /tmp/nginx.pid;,; /^user /d' /etc/nginx/nginx.conf     && chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx
+#17 CACHED
+
+#18 [web build 6/6] RUN npm run lint && npm test && npm run build
+#18 CACHED
+
+#19 [web build 3/6] COPY package.json package-lock.json ./
+#19 CACHED
+
+#20 [web build 5/6] COPY . .
+#20 CACHED
+
+#21 [web build 2/6] WORKDIR /app
+#21 CACHED
+
+#22 [web stage-1 4/4] COPY --from=build /app/dist /usr/share/nginx/html
+#22 CACHED
+
+#23 [web] exporting to image
+#23 exporting layers 0.0s done
+#23 exporting manifest sha256:7b6a0827c837580ad640246edf003d2bf29ddc082e07ecd186f75464de6c75d2 0.0s done
+#23 exporting config sha256:e07f6f1a77264362d68678dfd9b783218673127ff7b6f0c121fc5e494f5c17ac 0.0s done
+#23 exporting attestation manifest sha256:6d25cc871300de07a8c481779f816288b2676c44a5ce2bf5b9fe62c41abfe2ef 0.0s done
+#23 exporting manifest list sha256:e80c1820a8ace5ca8895868bf8714ab2c30d7e130ca0c646a222126eadea4d6b 0.0s done
+#23 naming to docker.io/library/evidence-web:latest
+#23 naming to docker.io/library/evidence-web:latest done
+#23 unpacking to docker.io/library/evidence-web:latest done
+#23 DONE 0.1s
+
+#9 [customer-agent internal] load metadata for docker.io/library/python:3.13-slim
+#9 DONE 1.4s
+
+#24 [customer-service internal] load .dockerignore
+#24 transferring context: 80B done
+#24 DONE 0.0s
+
+#25 [customer-agent internal] load .dockerignore
+#25 transferring context: 80B done
+#25 DONE 0.0s
+
+#26 [order-service internal] load .dockerignore
+#26 transferring context: 80B done
+#26 DONE 0.0s
+
+#27 [order-agent internal] load .dockerignore
+#27 transferring context: 80B done
+#27 DONE 0.0s
+
+#28 [coordinator-agent internal] load .dockerignore
+#28 transferring context: 80B done
+#28 DONE 0.0s
+
+#29 [customer-service 1/5] FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+#29 resolve docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f 0.0s done
+#29 DONE 0.0s
+
+#30 [customer-service internal] load build context
+#30 transferring context: 124B done
+#30 DONE 0.0s
+
+#31 [order-agent internal] load build context
+#31 transferring context: 92B done
+#31 DONE 0.0s
+
+#32 [coordinator-agent internal] load build context
+#32 transferring context: 93B done
+#32 DONE 0.0s
+
+#33 [customer-agent internal] load build context
+#33 transferring context: 92B done
+#33 DONE 0.0s
+
+#34 [order-service internal] load build context
+#34 transferring context: 124B done
+#34 DONE 0.0s
+
+#35 [customer-service 4/5] RUN pip install --no-cache-dir -r requirements.txt     && pip uninstall -y pip
+#35 CACHED
+
+#36 [customer-service 3/5] COPY requirements.txt .
+#36 CACHED
+
+#37 [customer-service 5/5] COPY app ./app
+#37 CACHED
+
+#38 [order-service 3/5] COPY requirements.txt .
+#38 CACHED
+
+#39 [order-service 4/5] RUN pip install --no-cache-dir -r requirements.txt     && pip uninstall -y pip
+#39 CACHED
+
+#40 [order-service 5/5] COPY app ./app
+#40 CACHED
+
+#41 [order-agent 4/5] RUN pip install --no-cache-dir -r requirements.txt     && pip uninstall -y pip
+#41 CACHED
+
+#42 [order-agent 3/5] COPY requirements.txt .
+#42 CACHED
+
+#43 [coordinator-agent 3/5] COPY requirements.txt .
+#43 CACHED
+
+#44 [coordinator-agent 4/5] RUN pip install --no-cache-dir -r requirements.txt     && pip uninstall -y pip
+#44 CACHED
+
+#45 [customer-service 2/5] WORKDIR /app
+#45 CACHED
+
+#46 [customer-agent 3/5] COPY requirements.txt .
+#46 CACHED
+
+#47 [customer-agent 4/5] RUN pip install --no-cache-dir -r requirements.txt     && pip uninstall -y pip
+#47 CACHED
+
+#48 [order-agent 5/5] COPY app ./app
+#48 CACHED
+
+#49 [coordinator-agent 5/5] COPY app ./app
+#49 CACHED
+
+#50 [customer-agent 5/5] COPY app ./app
+#50 CACHED
+
+#51 [customer-service] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:272cb4501ff4233cdae2a22da4afcfd6fe10c1756ba94a96218228e094906b13 0.1s done
+#51 exporting config sha256:dcfc9130dc76470a5e5bfefc7e5294356099bc36702986aeaf56f35eed775a7c
+#51 exporting config sha256:dcfc9130dc76470a5e5bfefc7e5294356099bc36702986aeaf56f35eed775a7c 0.1s done
+#51 exporting attestation manifest sha256:875f230f2fea8ceff06e8896035c81d850aeb8c1080b0c9ea6eeaa881c3770f0 0.1s done
+#51 exporting manifest list sha256:0bba626f5d3ba0ac8a40d74f7948a473ffe8220e898cd92ea2d75197596e2c6a
+#51 exporting manifest list sha256:0bba626f5d3ba0ac8a40d74f7948a473ffe8220e898cd92ea2d75197596e2c6a 0.1s done
+#51 naming to docker.io/library/evidence-customer-service:latest 0.0s done
+#51 unpacking to docker.io/library/evidence-customer-service:latest 0.0s done
+#51 DONE 0.4s
+
+#52 [coordinator-agent] exporting to image
+#52 exporting layers done
+#52 exporting manifest sha256:52eb5c5b31e060eb36775ce34287d68a8ee375af788b496e31fabec9b7328b71 0.1s done
+#52 exporting config sha256:84bc653cb3c6e9c72d415c5c741bf0da24611d4c2156588bba1308c84652d7d6 0.1s done
+#52 exporting attestation manifest sha256:eaa9e401aa31b8c26efeac3049b0d133446be0f38877239092401efc1e79074a 0.1s done
+#52 exporting manifest list sha256:d635206dd1c2166d659e3c580d24e4250036056b80faeca2ae1f13bc009682da 0.1s done
+#52 naming to docker.io/library/evidence-coordinator-agent:latest 0.0s done
+#52 unpacking to docker.io/library/evidence-coordinator-agent:latest 0.0s done
+#52 DONE 0.4s
+
+#53 [order-agent] exporting to image
+#53 exporting layers done
+#53 exporting manifest sha256:d8a0a34fd7ac5383f91828c5b115aa0e5a7b7fe82dcebd17b7dba5bd8c2b8c16 0.1s done
+#53 exporting config sha256:6e6a56de6325943c60248e8b0b983321f4d497a96ec0872795d4f0636cccbdb7 0.1s done
+#53 exporting attestation manifest sha256:76821c727729b63d5cf2cd161432e469aa84e010729c7f265267096e0596371a 0.1s done
+#53 exporting manifest list sha256:5e8d1de361ba5f276f5cc0ea75b8c970d0aa2e90e5df732bd966036d8fa45ea0 0.1s done
+#53 naming to docker.io/library/evidence-order-agent:latest 0.0s done
+#53 unpacking to docker.io/library/evidence-order-agent:latest 0.0s done
+#53 DONE 0.4s
+
+#54 [order-service] exporting to image
+#54 exporting layers done
+#54 exporting manifest sha256:703c403f3168a95b0317ba37b0fc9d8f32b662aefb4e1f546d177b474fceb857 0.1s done
+#54 exporting config sha256:700d2870f2fa71251d00e3554bf3626bc8fc35aa56fce873a77e8b818411c994 0.1s done
+#54 exporting attestation manifest sha256:e0c36334c03869ee147f701c147ff791515582d373e2309fd637dd26da6ae00c 0.1s done
+#54 exporting manifest list sha256:6150abdbd949659df2e1853bb338035f49823e0ca8a6779e01c5770a80297f97 0.1s done
+#54 naming to docker.io/library/evidence-order-service:latest 0.0s done
+#54 unpacking to docker.io/library/evidence-order-service:latest 0.0s done
+#54 DONE 0.4s
+
+#55 [customer-agent] exporting to image
+#55 exporting layers done
+#55 exporting manifest sha256:13212813d7fe666f1d402991f27201ddfcaf3f066d1bf95d7a6cf818614cc4df 0.1s done
+#55 exporting config sha256:83c84180d991bc5f076df6c0043bcf6c9f757d7c3ba2f10e17531f7bb56b5120 0.1s done
+#55 exporting attestation manifest sha256:48cec6c399130729ff809675665e1595da7e62469c4bacc39af5850d92f18e6d 0.1s done
+#55 exporting manifest list sha256:e8bdd51158f62a8f2c650f61339d4d4a39ef43327d9e798d9f5afb9534e872d9 0.1s done
+#55 naming to docker.io/library/evidence-customer-agent:latest 0.0s done
+#55 unpacking to docker.io/library/evidence-customer-agent:latest 0.0s done
+#55 DONE 0.4s
+
+#56 [web] resolving provenance for metadata file
+#56 DONE 0.0s
+
+#57 [coordinator-agent] resolving provenance for metadata file
+#57 DONE 0.2s
+
+#58 [order-service] resolving provenance for metadata file
+#58 DONE 0.1s
+
+#59 [order-agent] resolving provenance for metadata file
+#59 DONE 0.1s
+
+#60 [customer-agent] resolving provenance for metadata file
+#60 DONE 0.0s
+
+#61 [customer-service] resolving provenance for metadata file
+#61 DONE 0.0s
+ Image evidence-order-agent Built 
+ Image evidence-web Built 
+ Image evidence-customer-service Built 
+ Image evidence-order-service Built 
+ Image evidence-coordinator-agent Built 
+ Image evidence-customer-agent Built 
+ Volume evidence_order-db-data Creating 
+ Volume evidence_etcd-data Creating 
+ Network evidence_partilon-network Creating 
+ Volume evidence_customer-db-data Creating 
+ Volume evidence_order-db-data Created 
+ Volume evidence_etcd-data Created 
+ Volume evidence_customer-db-data Created 
+ Network evidence_partilon-network Created 
+ Container partilon-etcd Creating 
+ Container partilon-customer-db Creating 
+ Container partilon-order-db Creating 
+ Container partilon-etcd Created 
+ Container partilon-order-db Created 
+ Container partilon-order-service Creating 
+ Container partilon-customer-db Created 
+ Container partilon-customer-service Creating 
+ Container partilon-order-service Created 
+ Container partilon-customer-service Created 
+ Container partilon-apisix Creating 
+ Container partilon-apisix Created 
+ Container partilon-apisix-provision Creating 
+ Container partilon-apisix-provision Created 
+ Container partilon-web Creating 
+ Container partilon-order-agent Creating 
+ Container partilon-coordinator-agent Creating 
+ Container partilon-customer-agent Creating 
+ Container partilon-order-agent Created 
+ Container partilon-customer-agent Created 
+ Container partilon-coordinator-agent Created 
+ Container partilon-web Created 
+ Container partilon-customer-db Starting 
+ Container partilon-etcd Starting 
+ Container partilon-order-db Starting 
+ Container partilon-customer-db Started 
+ Container partilon-customer-db Waiting 
+ Container partilon-etcd Started 
+ Container partilon-etcd Waiting 
+ Container partilon-order-db Started 
+ Container partilon-order-db Waiting 
+ Container partilon-customer-db Healthy 
+ Container partilon-customer-service Starting 
+ Container partilon-etcd Healthy 
+ Container partilon-customer-service Started 
+ Container partilon-customer-service Waiting 
+ Container partilon-order-db Healthy 
+ Container partilon-order-service Starting 
+ Container partilon-order-service Started 
+ Container partilon-order-service Waiting 
+ Container partilon-customer-service Healthy 
+ Container partilon-order-service Healthy 
+ Container partilon-apisix Starting 
+ Container partilon-apisix Started 
+ Container partilon-apisix Waiting 
+ Container partilon-apisix Healthy 
+ Container partilon-apisix-provision Starting 
+ Container partilon-apisix-provision Started 
+ Container partilon-apisix-provision Waiting 
+ Container partilon-apisix-provision Exited 
+ Container partilon-web Starting 
+ Container partilon-order-agent Starting 
+ Container partilon-customer-agent Starting 
+ Container partilon-coordinator-agent Starting 
+ Container partilon-web Started 
+ Container partilon-order-agent Started 
+ Container partilon-customer-agent Started 
+ Container partilon-coordinator-agent Started 
+[exit 0]
+
+$ docker compose ps -a --format 'table {{.Name}}\t{{.Status}}'
+NAME                         STATUS
+partilon-apisix              Up 31 seconds (healthy)
+partilon-apisix-provision    Exited (0) 24 seconds ago
+partilon-coordinator-agent   Up 21 seconds (healthy)
+partilon-customer-agent      Up 22 seconds (healthy)
+partilon-customer-db         Up 41 seconds (healthy)
+partilon-customer-service    Up 34 seconds (healthy)
+partilon-etcd                Up 40 seconds (healthy)
+partilon-order-agent         Up 23 seconds (healthy)
+partilon-order-db            Up 39 seconds (healthy)
+partilon-order-service       Up 33 seconds (healthy)
+partilon-web                 Up 24 seconds (healthy)
+[exit 0]
+
+$ docker logs partilon-apisix-provision
+[provision] waiting for the APISIX Admin API...
+[provision] Admin API is up (after 0s).
+[provision] applying upstreams...
+[provision] OK   PUT /upstreams/customer-service -> 201
+[provision] OK   PUT /upstreams/order-service -> 201
+[provision] OK   PUT /upstreams/coordinator-agent -> 201
+[provision] applying API-key consumers...
+[provision] OK   PUT /consumers -> 201
+[provision] OK   PUT /consumers -> 201
+[provision] applying routes...
+[provision] OK   PUT /routes/customer-orders-api -> 201
+[provision] OK   PUT /routes/customer-api -> 201
+[provision] OK   PUT /routes/order-api -> 201
+[provision] OK   PUT /routes/agent-query -> 201
+[provision] applying global metrics (Prometheus)...
+[provision] OK   PUT /global_rules/metrics -> 201
+[provision] done: upstreams, consumer, and routes are provisioned.
+[exit 0]
+
+================================================================
+## 1b. Customer API through the gateway (valid API key)
+================================================================
+
+$ curl -s -w '\n[HTTP %{http_code}]\n' -H 'apikey: partilon-api-key-2026' http://127.0.0.1:9080/api/customers/C001
+{"customer_id":"C001","name":"Alice Johnson","email":"alice@example.com"}
+[HTTP 200]
+[exit 0]
+
+================================================================
+## 2. Retrieve a customer (single capability)
+================================================================
+
+$ agent 'Show customer C001'
+# same as: curl -X POST http://127.0.0.1:8010/agent/query -H 'Content-Type: application/json'  -d '{"query":"Show customer C001"}'
+HTTP 200
+{
+    "agent": "coordinator",
+    "customer_id": "C001",
+    "decision": {
+        "selected_tools": [
+            "get_customer"
+        ],
+        "reason": "The Coordinator discovered the required agents and delegated tasks using the A2A protocol."
+    },
+    "a2a": {
+        "customer_agent": {
+            "name": "customer-agent",
+            "description": "Provides customer information",
+            "capabilities": [
+                {
+                    "name": "get_customer",
+                    "description": "Retrieve customer information by customer ID"
+                }
+            ],
+            "protocol": "http-json-a2a"
+        },
+        "order_agent": null,
+        "delegated_tasks": [
+            "customer-22d07c8aa2384babb87813f0de85da90"
+        ]
+    },
+    "customer": {
+        "customer_id": "C001",
+        "name": "Alice Johnson",
+        "email": "alice@example.com"
+    },
+    "latest_order": null,
+    "trace": [
+        {
+            "step": "discover",
+            "agent": "customer-agent",
+            "action": null,
+            "status": 200,
+            "ms": 16.5,
+            "gateway": null
+        },
+        {
+            "step": "delegate",
+            "agent": "customer-agent",
+            "action": "get_customer",
+            "status": 200,
+            "ms": 52.3,
+            "gateway": {
+                "status": 200,
+                "ms": 48.4
+            }
+        }
+    ],
+    "correlation_id": "22d07c8aa2384babb87813f0de85da90"
+}
+[exit 0]
+
+================================================================
+## 3. Customer + latest order (multi-API orchestration, multi-agent)
+================================================================
+
+$ agent 'Find customer C001 and tell me their latest order status' -H 'X-Correlation-ID: EVIDENCE-TRACE-001'
+# same as: curl -X POST http://127.0.0.1:8010/agent/query -H 'Content-Type: application/json' -H X-Correlation-ID: EVIDENCE-TRACE-001 -d '{"query":"Find customer C001 and tell me their latest order status"}'
+HTTP 200
+{
+    "agent": "coordinator",
+    "customer_id": "C001",
+    "decision": {
+        "selected_tools": [
+            "get_customer",
+            "get_latest_order"
+        ],
+        "reason": "The Coordinator discovered the required agents and delegated tasks using the A2A protocol."
+    },
+    "a2a": {
+        "customer_agent": {
+            "name": "customer-agent",
+            "description": "Provides customer information",
+            "capabilities": [
+                {
+                    "name": "get_customer",
+                    "description": "Retrieve customer information by customer ID"
+                }
+            ],
+            "protocol": "http-json-a2a"
+        },
+        "order_agent": {
+            "name": "order-agent",
+            "description": "Provides order information",
+            "capabilities": [
+                {
+                    "name": "get_order",
+                    "description": "Retrieve an order by order ID"
+                },
+                {
+                    "name": "get_latest_order",
+                    "description": "Retrieve the latest order for a customer"
+                }
+            ],
+            "protocol": "http-json-a2a"
+        },
+        "delegated_tasks": [
+            "customer-EVIDENCE-TRACE-001",
+            "order-EVIDENCE-TRACE-001"
+        ]
+    },
+    "customer": {
+        "customer_id": "C001",
+        "name": "Alice Johnson",
+        "email": "alice@example.com"
+    },
+    "latest_order": {
+        "order_id": "O1002",
+        "customer_id": "C001",
+        "order_date": "2026-09-28T14:15:00",
+        "status": "DELIVERED",
+        "total_amount": 799.0
+    },
+    "trace": [
+        {
+            "step": "discover",
+            "agent": "customer-agent",
+            "action": null,
+            "status": 200,
+            "ms": 3.9,
+            "gateway": null
+        },
+        {
+            "step": "delegate",
+            "agent": "customer-agent",
+            "action": "get_customer",
+            "status": 200,
+            "ms": 28.3,
+            "gateway": {
+                "status": 200,
+                "ms": 25.8
+            }
+        },
+        {
+            "step": "discover",
+            "agent": "order-agent",
+            "action": null,
+            "status": 200,
+            "ms": 3.6,
+            "gateway": null
+        },
+        {
+            "step": "delegate",
+            "agent": "order-agent",
+            "action": "get_latest_order",
+            "status": 200,
+            "ms": 54.4,
+            "gateway": {
+                "status": 200,
+                "ms": 50.9
+            }
+        }
+    ],
+    "correlation_id": "EVIDENCE-TRACE-001"
+}
+[exit 0]
+
+================================================================
+## 4. Unknown customer (no fabricated data)
+================================================================
+
+$ agent 'Show customer C999'
+# same as: curl -X POST http://127.0.0.1:8010/agent/query -H 'Content-Type: application/json'  -d '{"query":"Show customer C999"}'
+HTTP 404
+{
+    "detail": {
+        "error": "CUSTOMER_NOT_FOUND",
+        "message": "Customer C999 was not found",
+        "trace": [
+            {
+                "step": "discover",
+                "agent": "customer-agent",
+                "action": null,
+                "status": 200,
+                "ms": 4.0,
+                "gateway": null
+            },
+            {
+                "step": "delegate",
+                "agent": "customer-agent",
+                "action": "get_customer",
+                "status": 404,
+                "ms": 25.7,
+                "gateway": {
+                    "status": 404,
+                    "ms": 23.2
+                }
+            }
+        ],
+        "correlation_id": "719aa0da43fc48278a52b4c15acd6b8b"
+    }
+}
+[exit 0]
+
+================================================================
+## 5. Order through agent delegation (A2A)
+================================================================
+
+$ agent 'What is the status of order O1001?'
+# same as: curl -X POST http://127.0.0.1:8010/agent/query -H 'Content-Type: application/json'  -d '{"query":"What is the status of order O1001?"}'
+HTTP 200
+{
+    "agent": "coordinator",
+    "customer_id": null,
+    "order_id": "O1001",
+    "decision": {
+        "selected_tools": [
+            "get_order"
+        ],
+        "reason": "The Coordinator discovered the Order Agent and delegated a get_order task using the A2A protocol."
+    },
+    "a2a": {
+        "order_agent": {
+            "name": "order-agent",
+            "description": "Provides order information",
+            "capabilities": [
+                {
+                    "name": "get_order",
+                    "description": "Retrieve an order by order ID"
+                },
+                {
+                    "name": "get_latest_order",
+                    "description": "Retrieve the latest order for a customer"
+                }
+            ],
+            "protocol": "http-json-a2a"
+        },
+        "delegated_tasks": [
+            "order-71b55026003b4b1396b42d1b00c260f0"
+        ]
+    },
+    "customer": null,
+    "order": {
+        "order_id": "O1001",
+        "customer_id": "C001",
+        "order_date": "2026-09-25T10:30:00",
+        "status": "SHIPPED",
+        "total_amount": 1299.0
+    },
+    "trace": [
+        {
+            "step": "discover",
+            "agent": "order-agent",
+            "action": null,
+            "status": 200,
+            "ms": 4.2,
+            "gateway": null
+        },
+        {
+            "step": "delegate",
+            "agent": "order-agent",
+            "action": "get_order",
+            "status": 200,
+            "ms": 28.6,
+            "gateway": {
+                "status": 200,
+                "ms": 25.1
+            }
+        }
+    ],
+    "correlation_id": "71b55026003b4b1396b42d1b00c260f0"
+}
+[exit 0]
+
+================================================================
+## 6. Unauthorized request (security)
+================================================================
+
+$ curl -s -w '\n[HTTP %{http_code}]\n' http://127.0.0.1:9080/api/customers/C001
+{"message":"Missing API key in request"}
+
+[HTTP 401]
+[exit 0]
+
+================================================================
+## 7. Excessive requests (traffic management: limit 5 per 10 s)
+================================================================
+
+$ for i in 1 2 3 4 5 6 7; do curl -s -o /dev/null -w "request $i -> HTTP %{http_code}\n" -H 'apikey: partilon-api-key-2026' http://127.0.0.1:9080/api/customers/C001; done
+request 1 -> HTTP 200
+request 2 -> HTTP 200
+request 3 -> HTTP 200
+request 4 -> HTTP 200
+request 5 -> HTTP 200
+request 6 -> HTTP 429
+request 7 -> HTTP 429
+[exit 0]
+
+================================================================
+## 8. Trace one request across all components (ID EVIDENCE-TRACE-001)
+================================================================
+
+$ docker logs partilon-coordinator-agent 2>&1 | grep EVIDENCE-TRACE-001 | cut -c1-230
+2026-12-29 09:20:29,436 INFO agent request | query=Find customer C001 and tell me their latest order status | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,447 INFO agent discovery | url=http://customer-agent:8000 | status=200 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,475 INFO A2A delegation | agent=http://customer-agent:8000 | task_id=customer-EVIDENCE-TRACE-001 | status=200 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,479 INFO agent discovery | url=http://order-agent:8000 | status=200 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,534 INFO A2A delegation | agent=http://order-agent:8000 | task_id=order-EVIDENCE-TRACE-001 | status=200 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,534 INFO agent completed | customer_id=C001 | tools=['get_customer', 'get_latest_order'] | delegated_tasks=['customer-EVIDENCE-TRACE-001', 'order-EVIDENCE-TRACE-001'] | correlation_id=EVIDENCE-TRACE-001
+[exit 0]
+
+$ docker logs partilon-customer-agent 2>&1 | grep EVIDENCE-TRACE-001 | cut -c1-230
+2026-12-29 09:20:29,448 INFO A2A task received | task_id=customer-EVIDENCE-TRACE-001 | action=get_customer | customer_id=C001 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,474 INFO Customer API response | status=200 | task_id=customer-EVIDENCE-TRACE-001 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,474 INFO A2A task completed | task_id=customer-EVIDENCE-TRACE-001 | customer_id=C001 | correlation_id=EVIDENCE-TRACE-001
+[exit 0]
+
+$ docker logs partilon-order-agent 2>&1 | grep EVIDENCE-TRACE-001 | cut -c1-230
+2026-12-29 09:20:29,481 INFO A2A task received | task_id=order-EVIDENCE-TRACE-001 | action=get_latest_order | customer_id=C001 | order_id=None | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,532 INFO Order API response | status=200 | task_id=order-EVIDENCE-TRACE-001 | correlation_id=EVIDENCE-TRACE-001
+2026-12-29 09:20:29,532 INFO A2A task completed | task_id=order-EVIDENCE-TRACE-001 | action=get_latest_order | correlation_id=EVIDENCE-TRACE-001
+[exit 0]
+
+$ docker logs partilon-apisix 2>&1 | grep EVIDENCE-TRACE-001 | cut -c1-230
+172.19.0.10 - - [29/Dec/2026:09:20:29 +0000] apisix:9080 "GET /api/customers/C001 HTTP/1.1" 200 73 0.015 "python-httpx/0.29.0" 172.19.0.5:8000 200 correlation_id=EVIDENCE-TRACE-001
+172.19.0.9 - - [29/Dec/2026:09:20:29 +0000] apisix:9080 "GET /api/customers/C001/orders HTTP/1.1" 200 238 0.018 "python-httpx/0.29.0" 172.19.0.6:8000 200 correlation_id=EVIDENCE-TRACE-001
+[exit 0]
+
+$ docker logs partilon-customer-service 2>&1 | grep EVIDENCE-TRACE-001 | cut -c1-230
+2026-12-29 09:20:29,472 INFO request completed | correlation_id=EVIDENCE-TRACE-001 | method=GET | path=/customers/C001 | status=200
+[exit 0]
+
+$ docker logs partilon-order-service 2>&1 | grep EVIDENCE-TRACE-001 | cut -c1-230
+2026-12-29 09:20:29,530 INFO request completed | correlation_id=EVIDENCE-TRACE-001 | method=GET | path=/customers/C001/orders | status=200
+[exit 0]
+
+================================================================
+## 9. Failure handling (container really stopped, then restarted)
+================================================================
+
+$ docker stop partilon-order-agent
+partilon-order-agent
+[exit 0]
+
+$ agent 'Find customer C001 and tell me their latest order status'
+# same as: curl -X POST http://127.0.0.1:8010/agent/query -H 'Content-Type: application/json'  -d '{"query":"Find customer C001 and tell me their latest order status"}'
+HTTP 502
+{
+    "detail": {
+        "error": "ORDER_AGENT_UNAVAILABLE",
+        "message": "Order Agent is unavailable",
+        "trace": [
+            {
+                "step": "discover",
+                "agent": "customer-agent",
+                "action": null,
+                "status": 200,
+                "ms": 3.9,
+                "gateway": null
+            },
+            {
+                "step": "delegate",
+                "agent": "customer-agent",
+                "action": "get_customer",
+                "status": 200,
+                "ms": 26.4,
+                "gateway": {
+                    "status": 200,
+                    "ms": 23.9
+                }
+            },
+            {
+                "step": "discover",
+                "agent": "order-agent",
+                "action": null,
+                "status": 0,
+                "ms": 21.6,
+                "gateway": null
+            }
+        ],
+        "correlation_id": "4f4c766e517a43998c471f98be2c1f2f"
+    }
+}
+[exit 0]
+
+$ docker start partilon-order-agent
+partilon-order-agent
+[exit 0]
+
+$ docker stop partilon-customer-service
+partilon-customer-service
+[exit 0]
+
+$ agent 'Show customer C001'
+# same as: curl -X POST http://127.0.0.1:8010/agent/query -H 'Content-Type: application/json'  -d '{"query":"Show customer C001"}'
+HTTP 502
+{
+    "detail": {
+        "error": "CUSTOMER_AGENT_ERROR",
+        "message": "Customer Agent request failed",
+        "trace": [
+            {
+                "step": "discover",
+                "agent": "customer-agent",
+                "action": null,
+                "status": 200,
+                "ms": 3.4,
+                "gateway": null
+            },
+            {
+                "step": "delegate",
+                "agent": "customer-agent",
+                "action": "get_customer",
+                "status": 502,
+                "ms": 2012.5,
+                "gateway": {
+                    "status": 504,
+                    "ms": 2010.0
+                }
+            }
+        ],
+        "correlation_id": "720984b27ede4fd6aa524eeb445b47da"
+    }
+}
+[exit 0]
+
+$ docker start partilon-customer-service
+partilon-customer-service
+[exit 0]
+
+$ docker compose restart apisix
+ Container partilon-apisix Restarting 
+ Container partilon-apisix Started 
+[exit 0]
+
+================================================================
+## 10. Automated test suite (pytest -v, against the live stack)
+================================================================
+
+$ docker run --rm --network host -e COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-}" --group-add $(getent group docker | cut -d: -f3) -v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker:ro -v /usr/libexec/docker/cli-plugins:/usr/libexec/docker/cli-plugins:ro -v '/home/hacker/waree/API_Agents:/home/hacker/waree/API_Agents' -w '/home/hacker/waree/API_Agents/tests' python:3.12-slim sh -c 'pip install -q -r requirements.txt >/dev/null 2>&1; pytest -v -p no:cacheprovider'
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
+rootdir: /home/hacker/waree/API_Agents/tests
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+test_agents.py::test_customer_agent_discovery PASSED                     [  2%]
+test_agents.py::test_customer_agent_a2a_get_customer PASSED              [  5%]
+test_agents.py::test_order_agent_a2a_get_latest_order PASSED             [  7%]
+test_agents.py::test_coordinator_customer_latest_order PASSED            [ 10%]
+test_agents.py::test_coordinator_order_by_id PASSED                      [ 13%]
+test_agents.py::test_coordinator_order_by_id_unknown_order PASSED        [ 15%]
+test_agents.py::test_coordinator_no_id_in_query PASSED                   [ 18%]
+test_agents.py::test_coordinator_customer_agent_unavailable PASSED       [ 21%]
+test_agents.py::test_coordinator_order_agent_unavailable PASSED          [ 23%]
+test_agents.py::test_coordinator_customer_backend_unavailable PASSED     [ 26%]
+test_customer_service.py::test_customer_health PASSED                    [ 28%]
+test_customer_service.py::test_get_existing_customer PASSED              [ 31%]
+test_customer_service.py::test_get_unknown_customer PASSED               [ 34%]
+test_customer_service.py::test_invalid_customer_id_is_rejected_with_400 PASSED [ 36%]
+test_customer_service.py::test_service_generates_correlation_id_when_missing PASSED [ 39%]
+test_customer_service.py::test_not_ready_while_database_is_down PASSED   [ 42%]
+test_gateway.py::test_customer_api_requires_api_key PASSED               [ 44%]
+test_gateway.py::test_customer_api_with_valid_api_key PASSED             [ 47%]
+test_gateway.py::test_customer_api_rate_limit PASSED                     [ 50%]
+test_gateway.py::test_gateway_generates_correlation_id_when_missing PASSED [ 52%]
+test_gateway.py::test_gateway_keeps_caller_correlation_id PASSED         [ 55%]
+test_gateway.py::test_order_routes_are_rate_limited PASSED               [ 57%]
+test_gateway.py::test_agent_query_requires_api_key PASSED                [ 60%]
+test_gateway.py::test_agent_query_through_gateway PASSED                 [ 63%]
+test_gateway.py::test_agent_traffic_does_not_use_client_budget PASSED    [ 65%]
+test_order_service.py::test_order_health PASSED                          [ 68%]
+test_order_service.py::test_get_existing_order PASSED                    [ 71%]
+test_order_service.py::test_get_unknown_order PASSED                     [ 73%]
+test_order_service.py::test_get_customer_orders PASSED                   [ 76%]
+test_order_service.py::test_get_customer_orders_without_orders PASSED    [ 78%]
+test_order_service.py::test_invalid_order_id_is_rejected_with_400 PASSED [ 81%]
+test_order_service.py::test_invalid_customer_id_for_orders_is_rejected_with_400 PASSED [ 84%]
+test_order_service.py::test_not_ready_while_database_is_down PASSED      [ 86%]
+test_web.py::test_web_page_does_not_contain_the_api_key PASSED           [ 89%]
+test_web.py::test_web_proxy_returns_the_trace PASSED                     [ 92%]
+test_web.py::test_trace_is_returned_when_the_order_does_not_exist PASSED [ 94%]
+test_web.py::test_trace_shows_an_agent_that_is_down PASSED               [ 97%]
+test_web.py::test_web_proxy_exposes_only_the_agent_endpoint PASSED       [100%]
+
+======================== 38 passed in 65.98s (0:01:05) =========================
+[exit 0]
