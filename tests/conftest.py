@@ -19,13 +19,13 @@ Two pieces of shared state couple the tests to each other:
 """
 
 import contextlib
+import os
 import subprocess
 import time
 from pathlib import Path
 
 import httpx
 import pytest
-
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,7 +36,19 @@ COORDINATOR_URL = "http://127.0.0.1:8010"
 CUSTOMER_AGENT_URL = "http://127.0.0.1:8011"
 ORDER_AGENT_URL = "http://127.0.0.1:8012"
 
-API_KEY = "partilon-api-key-2026"
+
+def read_env(name):
+    """Process environment first, then the .env file Compose itself uses."""
+    if name in os.environ:
+        return os.environ[name]
+    for line in (PROJECT_ROOT / ".env").read_text().splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == name:
+            return value.strip()
+    raise RuntimeError(f"{name} is not set; run: cp .env.example .env")
+
+
+API_KEY = read_env("CLIENT_API_KEY")
 
 # Must match the limit-count plugin on the APISIX "customer-api" route.
 CUSTOMER_API_RATE_LIMIT_COUNT = 5
@@ -47,6 +59,8 @@ FAILURE_INJECTED_SERVICES = (
     "customer-service",
     "customer-agent",
     "order-agent",
+    "customer-db",
+    "order-db",
 )
 
 APP_SERVICES = (
@@ -137,6 +151,7 @@ def wait_for_container(service_name, timeout=30):
         if container_id:
             inspect = subprocess.run(
                 ["docker", "inspect", "-f", "{{.State.Status}}", container_id],
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -189,10 +204,10 @@ def reset_gateway_workers():
 
 
 def wait_for_service_ready(service_name):
-    if service_name == "customer-service":
-        wait_for_http(f"{CUSTOMER_SERVICE_URL}/health")
-    elif service_name == "order-service":
-        wait_for_http(f"{ORDER_SERVICE_URL}/health")
+    if service_name in ("customer-service", "customer-db"):
+        wait_for_http(f"{CUSTOMER_SERVICE_URL}/ready")
+    elif service_name in ("order-service", "order-db"):
+        wait_for_http(f"{ORDER_SERVICE_URL}/ready")
     elif service_name == "customer-agent":
         wait_for_http(f"{CUSTOMER_AGENT_URL}/.well-known/agent.json")
     elif service_name == "order-agent":

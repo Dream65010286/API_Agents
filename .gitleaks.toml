@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+# Published local-only demo values (see .env.example). Exact matches only, so
+# any other key still fails the scan.
+[allowlist]
+regexes = ['''^partilon-(api|agent|admin)-key-2026$''']

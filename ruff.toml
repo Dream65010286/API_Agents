@@ -1,0 +1,4 @@
+target-version = "py312"
+
+[lint]
+extend-ignore = ["SIM117"] # nested `with` for connection + cursor reads better here

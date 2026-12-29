@@ -19,7 +19,7 @@ deployment:
 
     admin_key:
       - name: admin
-        key: partilon-admin-key-2026
+        key: ${{APISIX_ADMIN_KEY}}
         role: admin
 
   etcd:
@@ -27,6 +27,13 @@ deployment:
       - "http://etcd:2379"
     prefix: /apisix
     timeout: 30
+
+plugin_attr:
+  prometheus:
+    # Reachable by Prometheus on the compose network; not published to the host.
+    export_addr:
+      ip: 0.0.0.0
+      port: 9091
 
 nginx_config:
   http:

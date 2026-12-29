@@ -1,9 +1,10 @@
-from fastapi import FastAPI, HTTPException
 import logging
 import os
-import psycopg
 import re
 import uuid
+
+import psycopg
+from fastapi import FastAPI, HTTPException
 
 app = FastAPI(
     title="Partilon Order Service",
@@ -59,13 +60,34 @@ def get_connection():
         port=os.getenv("DB_PORT", "5432"),
         dbname=os.getenv("DB_NAME", "order_db"),
         user=os.getenv("DB_USER", "order_user"),
-        password=os.getenv("DB_PASSWORD", "order_password"),
+        password=os.environ["DB_PASSWORD"],
+        connect_timeout=3,
     )
 
 
 @app.get("/health")
 def health():
+    """Liveness: the process is up. Does not touch the database."""
     return {"status": "healthy"}
+
+
+@app.get("/ready")
+def ready():
+    """Readiness: the service can actually answer queries."""
+    try:
+        with get_connection() as conn:
+            conn.execute("SELECT 1")
+    except psycopg.Error as exc:
+        logger.error("readiness check failed | error=%s", exc)
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "DATABASE_UNAVAILABLE",
+                "message": "Database is unavailable",
+            },
+        )
+
+    return {"status": "ready"}
 
 
 @app.get("/orders/{order_id}")

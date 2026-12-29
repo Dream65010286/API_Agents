@@ -20,7 +20,8 @@ set -eu
 
 ADMIN_URL="http://127.0.0.1:9180/apisix/admin"
 ADMIN_KEY="${ADMIN_KEY:?ADMIN_KEY is required}"
-API_KEY="${API_KEY:?API_KEY is required}"
+CLIENT_API_KEY="${CLIENT_API_KEY:?CLIENT_API_KEY is required}"
+AGENT_API_KEY="${AGENT_API_KEY:?AGENT_API_KEY is required}"
 
 echo "[provision] waiting for the APISIX Admin API..."
 attempt=0
@@ -58,23 +59,46 @@ apply() {
 
 echo "[provision] applying upstreams..."
 
+# connect: 2s -- a stopped upstream must fail fast (the APISIX default is 60s,
+# far longer than the agents' own 5s client timeout).
+
 apply "/upstreams/customer-service" '{
   "type": "roundrobin",
+  "timeout": {"connect": 2, "send": 15, "read": 15},
   "nodes": {"customer-service:8000": 1}
 }'
 
 apply "/upstreams/order-service" '{
   "type": "roundrobin",
+  "timeout": {"connect": 2, "send": 15, "read": 15},
   "nodes": {"order-service:8000": 1}
 }'
 
-echo "[provision] applying API-key consumer..."
+apply "/upstreams/coordinator-agent" '{
+  "type": "roundrobin",
+  "timeout": {"connect": 2, "send": 15, "read": 15},
+  "nodes": {"coordinator-agent:8000": 1}
+}'
+
+# Separate consumers: rate limits are counted per consumer, so agent traffic
+# cannot use up an external client's budget.
+echo "[provision] applying API-key consumers..."
 
 apply "/consumers" "$(cat <<EOF
 {
   "username": "partilon-client",
   "plugins": {
-    "key-auth": {"key": "${API_KEY}"}
+    "key-auth": {"key": "${CLIENT_API_KEY}"}
+  }
+}
+EOF
+)"
+
+apply "/consumers" "$(cat <<EOF
+{
+  "username": "partilon-agents",
+  "plugins": {
+    "key-auth": {"key": "${AGENT_API_KEY}"}
   }
 }
 EOF
@@ -156,6 +180,25 @@ apply "/routes/order-api" '{
     },
     "limit-count": {
       "count": 50,
+      "time_window": 10,
+      "key_type": "var",
+      "key": "consumer_name",
+      "rejected_code": 429
+    }
+  }
+}'
+
+# Agentic entry point -- coordinator-agent, 20 requests / 10 seconds per consumer.
+apply "/routes/agent-query" '{
+  "uri": "/api/agent/query",
+  "methods": ["POST"],
+  "upstream_id": "coordinator-agent",
+  "plugins": {
+    "key-auth": {},
+    "request-id": {"header_name": "X-Correlation-ID", "include_in_response": true},
+    "proxy-rewrite": {"uri": "/agent/query"},
+    "limit-count": {
+      "count": 20,
       "time_window": 10,
       "key_type": "var",
       "key": "consumer_name",

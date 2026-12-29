@@ -117,7 +117,7 @@ behavior on backend restarts.
 
 ### `GET /api/orders/{order_id}` and `GET /api/customers/{customer_id}/orders` → proxied to order-service
 
-- **Not** rate limited.
+- Rate limited: 50 requests / 10 seconds per consumer, then **429**.
 - Same `apikey` requirement as above.
 - Otherwise identical responses to the equivalent `order-service` routes.
 
